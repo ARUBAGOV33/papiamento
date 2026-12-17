@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The contribution tool's optional hint "Not in the AB 2018 word list" no longer marks *a* (the past particle) and *or* (clock times: 7 or). They are not headwords, so the hint now also reads `lexicon/closed-classes/particles.tsv` and `lexicon/numbers/times.tsv`. Every other check still uses the word list alone.
 - `check_anon_access.mjs` no longer says "the public key can reach data" when the database answers with a server error or not at all. Those checks now count as unanswered: the run still fails, but says the database is down or waking up, and a real leak is still reported first.
 - The Gauntlet's Python 3.9 job runs on Ubuntu 24.04. GitHub's `ubuntu-latest` moved to Ubuntu 26.04, which has no Python 3.9 build, so the job failed on every pull request before any test ran.
 

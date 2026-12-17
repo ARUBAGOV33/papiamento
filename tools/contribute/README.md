@@ -16,7 +16,7 @@ The same files run in two ways:
 
 ## The live site
 
-The workflow **Contribution site** (`.github/workflows/contribute-site.yml`) builds and publishes the site with GitHub Pages. It runs on every push to `main` that changes this folder or the data the tool shows (words, prompts, rules, barbarismos, variants), and can also be run by hand.
+The workflow **Contribution site** (`.github/workflows/contribute-site.yml`) builds and publishes the site with GitHub Pages. It runs on every push to `main` that changes this folder or the data the tool shows (words, prompts, rules, barbarismos, variants, tense particles, clock times), and can also be run by hand.
 
 It runs `build_site.py --live --vendor`, which writes the whole site into `_site/`:
 
