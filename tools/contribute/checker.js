@@ -5,6 +5,8 @@
 // - lexicon/barbarismos/: Spanish and other forms that are not Aruban
 // - lexicon/variants/: Curacao spellings mapped to the Aruban form
 // - lexicon/words/: the AB 2018 word list, for the optional "not in the list" hint
+// - lexicon/closed-classes/particles.tsv and lexicon/numbers/times.tsv: words such
+//   as a and or that are not headwords; only that hint uses them, to skip them
 //
 // No check blocks a teacher: findings are advice, and the teacher may keep
 // what they wrote. Works in the browser (window.PapChecker) and in Node
@@ -58,6 +60,7 @@
       }
     });
     var ab = new Set(data.ab_words.split("\n"));
+    var known = new Set((data.known_words || "").split("\n"));
     var barbarismos = data.barbarismos.map(function (b) {
       return {
         id: b.id,
@@ -79,7 +82,7 @@
     var multiRx = multi.length
       ? new RegExp(BEFORE + "(?:" + multi.map(function (w) { return escapeRx(w).replace(/ /g, "\\s+"); }).join("|") + ")" + AFTER, "gi")
       : null;
-    return { rules: rules, ab: ab, barbarismos: barbarismos, variants: variants, loans: loans, multiRx: multiRx };
+    return { rules: rules, ab: ab, known: known, barbarismos: barbarismos, variants: variants, loans: loans, multiRx: multiRx };
   }
 
   function wordAt(text, start, end) {
@@ -91,7 +94,7 @@
   }
 
   function isKnown(P, low) {
-    if (P.ab.has(low)) return true;
+    if (P.ab.has(low) || P.known.has(low)) return true;
     // Plural -nan on a listed noun (casnan), and a contraction (cumpr'e).
     if (low.length > 4 && low.slice(-3) === "nan" && P.ab.has(low.slice(0, -3))) return true;
     if (low.indexOf("'") >= 0) return true;

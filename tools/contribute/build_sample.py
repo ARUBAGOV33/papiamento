@@ -6,8 +6,9 @@ Reads the repo's own data and writes, next to this script:
 - data/sample.js   the sample words (review and translate) and the prompts
 - data/checks.js   the checks the sentence screen runs while a teacher types:
                    rules/rules.jsonl (with severity from grammar/), the
-                   barbarismos, the Curacao-Aruba variants and the AB 2018 word
-                   list
+                   barbarismos, the Curacao-Aruba variants, the AB 2018 word
+                   list, and the few words of other tables that the "not in the
+                   word list" hint skips
 - data/strings.js  the interface text from ui-strings.tsv
 - crops/<id>.png   a crop of the printed AB 2018 word-list page around each
                    sample word, with the entry highlighted, and <id>-column.png,
@@ -122,6 +123,17 @@ def ab_forms(words):
             if alt:
                 forms.add(alt.lower())
     return forms
+
+
+def known_words(forms):
+    """Words that are not AB 2018 headwords but stand in the tables for the tense
+    particles (a) and the clock times (or in "7 or"). Only the "not in the word
+    list" hint uses them: `forms` stays the word list for every other check."""
+    found = set()
+    for path in (("closed-classes", "particles.tsv"), ("numbers", "times.tsv")):
+        for r in read_tsv(ROOT.joinpath("lexicon", *path)):
+            found.update(tok.lower() for tok in TOKEN.findall(r["pap"] + " " + r["alt"]))
+    return found - forms
 
 
 def front_matter(path):
@@ -341,6 +353,7 @@ def main():
                       "pattern": v["pattern"]} for v in variants],
         "accented_loans": loans,
         "ab_words": "\n".join(sorted(forms)),
+        "known_words": "\n".join(sorted(known_words(forms))),
     }
     ui = {"en": {}, "pap": {}, "pap_status": {}}
     for s in strings:

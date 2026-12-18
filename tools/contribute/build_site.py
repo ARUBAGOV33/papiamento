@@ -284,6 +284,7 @@ def main(argv=None):
         "variants": [{"id": v["id"], "curacao": v["curacao"], "aruba": v["aruba"], "pattern": v["pattern"]} for v in variants],
         "accented_loans": loans,
         "ab_words": "\n".join(sorted(forms)),
+        "known_words": "\n".join(sorted(bs.known_words(forms))),
     }
     ui = {"en": {}, "pap": {}, "pap_status": {}}
     for s in strings:

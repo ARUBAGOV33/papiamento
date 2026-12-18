@@ -1,14 +1,20 @@
 """Tests for tools/contribute/build_site.py: the parts that decide what the
-published site may contain. They need neither PyMuPDF nor the network.
+published site may contain, and the words its checks know. They need neither
+PyMuPDF nor the network.
 
 Run from the repo root: python3 -m unittest discover -s tests -v
 """
 
 import base64
+import contextlib
 import importlib.util
+import io
 import json
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TOOL = Path(__file__).resolve().parent.parent / "tools" / "contribute" / "build_site.py"
 _spec = importlib.util.spec_from_file_location("build_site", str(TOOL))
@@ -77,6 +83,32 @@ class TestConfig(unittest.TestCase):
         self.assertRegex(bs.SUPABASE_JS["version"], r"^\d+\.\d+\.\d+$")
         self.assertIn(bs.SUPABASE_JS["version"], bs.SUPABASE_JS["tarball"])
         self.assertTrue(bs.SUPABASE_JS["integrity"].startswith("sha512-"))
+
+
+class TestKnownWords(unittest.TestCase):
+    """The words that the "not in the AB 2018 word list" hint skips."""
+
+    @classmethod
+    def setUpClass(cls):
+        # A full demo build without the catalog, the only part that needs PyMuPDF.
+        stand_ins = {name: mock.MagicMock() for name in ("fitz", "PIL")}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(sys.modules, stand_ins), \
+                mock.patch.object(bs, "catalog", return_value=({"review": [], "translate": [], "prompts": []}, [])), \
+                contextlib.redirect_stdout(io.StringIO()):
+            assert bs.main(["--out", str(Path(tmp) / "site")]) == 0
+            js = (Path(tmp) / "site" / "data" / "checks.js").read_text(encoding="utf-8")
+        cls.checks = json.loads(js.split("window.CONTRIB_CHECKS = ", 1)[1].rstrip().rstrip(";"))
+        cls.ab = set(cls.checks["ab_words"].split("\n"))
+
+    def test_particle_and_clock_time_words_are_known(self):
+        known = self.checks["known_words"].split("\n")
+        self.assertIn("a", known)   # closed-classes/particles.tsv
+        self.assertIn("or", known)  # numbers/times.tsv: 7 or
+
+    def test_word_list_and_headword_marks_stay_the_word_list(self):
+        self.assertFalse({"a", "or"} & self.ab)
+        for b in self.checks["barbarismos"]:
+            self.assertEqual(b["is_ab_headword"], b["wrong"].lower() in self.ab, b["id"])
 
 
 if __name__ == "__main__":

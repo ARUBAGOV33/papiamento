@@ -18,6 +18,8 @@ on:
       - 'lexicon/words/**'
       - 'lexicon/barbarismos/**'
       - 'lexicon/variants/**'
+      - 'lexicon/closed-classes/particles.tsv'
+      - 'lexicon/numbers/times.tsv'
       - 'corpus/parallel/**'
       - 'eval/parallel/**'
       - 'rules/**'
