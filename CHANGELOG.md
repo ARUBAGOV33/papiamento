@@ -13,6 +13,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - `check_anon_access.mjs` no longer says "the public key can reach data" when the database answers with a server error or not at all. Those checks now count as unanswered: the run still fails, but says the database is down or waking up, and a real leak is still reported first.
+- The weekly export of the review board's decisions (`tools/apply_contributions.py`) no longer stops at the first real sentence. The validator refused punctuation, so one comma or question mark blocked everybody's answers. Also:
+  - a decision the validator refuses, or an answer that cannot be read, is skipped and listed; the others go through;
+  - curly quotes, long dashes and hidden characters from phones and pasted text become plain;
+  - closing a sync pull request without merging gives its decisions back in the next sync;
+  - people who do not want to be named are never exported under a handle made from their name, and a later change of that setting is followed;
+  - a word without any translation cannot become `reviewed`, and a corrected sentence credits the people who checked the correction;
+  - a fork's branch name can no longer pause the sync, and text from contributors cannot mention people or close issues in the pull request.
 - The Gauntlet's Python 3.9 job runs on Ubuntu 24.04. GitHub's `ubuntu-latest` moved to Ubuntu 26.04, which has no Python 3.9 build, so the job failed on every pull request before any test ran.
 - The contribution tool's answer buttons (Check translations and Rate sentences) fit their labels on phones in Papiamento (board card BUG-13). A phone-only style kept every label on one line, so "No ta corecto", "No ta sigur" and "Mester un coreccion" ran past the button edge at 375 px. Labels now wrap inside the button; on a phone the icon sits above the label on every button, and the buttons in a row keep the same height.
 

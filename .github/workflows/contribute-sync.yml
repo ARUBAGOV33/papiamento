@@ -46,8 +46,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          n=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json headRefName \
-                --jq '[.[] | select(.headRefName | startswith("contrib/"))] | length')
+          # Only our own branches count: a fork may use any branch name it likes.
+          n=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 200 --json headRefName,isCrossRepository \
+                --jq '[.[] | select((.isCrossRepository | not) and (.headRefName | startswith("contrib/")))] | length')
           echo "open=$n" >> "$GITHUB_OUTPUT"
           if [ "$n" != "0" ]; then
             echo "::notice::A contribution sync pull request is still open. Review or close it first; nothing to do."
@@ -58,8 +59,15 @@ jobs:
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/sync"
+          # A sync pull request closed without merging gives its decisions back.
+          if [ "$DRY_RUN" = "true" ]; then
+            python3 tools/apply_contributions.py release-closed --dry-run
+          else
+            python3 tools/apply_contributions.py release-closed
+          fi
           python3 tools/apply_contributions.py fetch --out "$RUNNER_TEMP/sync/snapshot.json"
 
       - name: Write them into the data files
@@ -71,6 +79,9 @@ jobs:
           rm -f "$RUNNER_TEMP/sync/snapshot.json"
           if git diff --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
+            if [ "$(cat "$RUNNER_TEMP/sync/ids.json")" != "[]" ]; then
+              echo "present=true" >> "$GITHUB_OUTPUT"   # in the data since an earlier sync, never marked
+            fi
             echo "::notice::No decisions to export."
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -129,3 +140,12 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           PR_URL: ${{ steps.pr.outputs.url }}
         run: python3 tools/apply_contributions.py mark-exported --ids "$RUNNER_TEMP/sync/ids.json" --pr-url "$PR_URL"
+
+      - name: Mark decisions that were already in the data
+        if: steps.apply.outputs.present == 'true' && env.DRY_RUN != 'true'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          python3 tools/apply_contributions.py mark-exported --ids "$RUNNER_TEMP/sync/ids.json" \
+            --pr-url "https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"

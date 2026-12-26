@@ -25,7 +25,7 @@ The contribution tool's database, in the Supabase project `papiamento-contribute
   - They never decide an item they answered, wrote or rated.
   - Maintainers do the board's work only while the board has fewer than two members (GOVERNANCE.md). The database checks this itself: when a second board member is added, maintainers stop deciding.
 - **Protected columns:** contributors cannot change their role, handle or GitHub name. Those columns aren't writable through the API, so only a maintainer can set them, in the SQL Editor.
-- **Exporting:** only the sync job, with the secret key, marks decisions as exported.
+- **Exporting:** only the sync job, with the secret key, marks decisions as exported. It does so when the weekly pull request opens. If you close that pull request without merging it, the next sync makes its decisions available again.
 
 ## Set it up (once)
 

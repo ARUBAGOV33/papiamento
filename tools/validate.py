@@ -57,6 +57,8 @@ ARUBAN_ALLOWED = set(
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
     "ñÑ' -."
 )
+# Punctuation around a word in a whole sentence (x-papiamento sentence_text columns).
+SENTENCE_PUNCT = ',;:!?\u00bf\u00a1"()'
 # Word-level rules (barbarismos) have RULE_LEX_* ids: the row itself is the
 # rule, so there is no grammar file for them (grammar/README.md).
 LEX_RULE_PREFIX = "RULE_LEX_"
@@ -70,6 +72,7 @@ CONSTRAINT_KEYS = ("required", "enum", "pattern", "unique")
 X_KEYS = {
     "sort_by": "fields",          # ["lemma", "pos"]
     "aruban_text": "fields",
+    "sentence_text": "fields",    # aruban_text columns that hold sentences: punctuation around words is fine
     "lexicon_refs": "fields",
     "rule_refs": "fields",
     "letter_folder": "field",     # "lemma"
@@ -667,16 +670,24 @@ def gate_g3(ctx):
     for tsv in ctx.files:
         table = tsv.table
         fields = [f for f in (table.x.get("aruban_text") or []) if table.has(f)]
+        sentences = set(table.x.get("sentence_text") or [])
         letter_field = table.x.get("letter_folder")
         for row in tsv.rows:
             exempt = row.get("source") == AB_SOURCE_ID
             for field in fields:
                 for item in split_multi(row.get(field)):
                     for word in item.split(" "):
+                        if field in sentences:
+                            word = sentence_word(word)
                         if word:
                             check_word(ctx, row, field, word, exempt)
             if letter_field and table.has(letter_field):
                 check_letter_folder(ctx, row, letter_field)
+
+
+def sentence_word(word):
+    """A word of a sentence without the punctuation around it: bay? -> bay."""
+    return word.strip(SENTENCE_PUNCT)
 
 
 def check_word(ctx, row, field, word, exempt_curacao):
