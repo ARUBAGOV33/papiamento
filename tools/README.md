@@ -57,7 +57,7 @@ python3 tools/build_pages.py           # rewrite the pages
 python3 tools/build_pages.py --check   # list pages that are out of date, write nothing
 ```
 
-You don't have to run it: after every merge, the "Refresh progress pages" workflow runs it on `main` and commits the result. In a pull request the check only prints a notice.
+You don't have to run it: after every merge, the "Refresh generated files" workflow runs it on `main` and commits the result. In a pull request the check only prints a notice.
 
 ### Measured quality
 

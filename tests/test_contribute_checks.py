@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -95,13 +96,13 @@ class AnonAccessCheckTest(unittest.TestCase):
     def test_waking_database_is_not_called_a_leak(self):
         # What happened on 5 November 2026: REST 404, GraphQL 503 while waking up.
         code, out = self.run_against(anon_server(table=(404, {}), graphql=(503, {"code": "PGRST002"})))
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 2, out)
         self.assertIn("2 of 15 checks got no answer", out)
         self.assertNotIn("can reach data", out)
 
     def test_all_server_errors_do_not_pass(self):
         code, out = self.run_against(anon_server(table=(503, {}), graphql=(503, {})))
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 2, out)
         self.assertIn("15 of 15 checks got no answer", out)
         self.assertNotIn("checks passed", out)
 
@@ -117,7 +118,7 @@ class AnonAccessCheckTest(unittest.TestCase):
 
     def test_unreachable_project_mentions_a_pause(self):
         code, out = run_check(ANON_CHECK, SUPABASE_URL=closed_port_url(), SUPABASE_PUBLISHABLE_KEY=KEY)
-        self.assertEqual(code, 1, out)
+        self.assertEqual(code, 2, out)
         self.assertIn("may be paused", out)
         self.assertNotIn(KEY, out)
 
@@ -184,6 +185,45 @@ class DatabaseUpCheckTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         code, out = run_check(UP_CHECK, CI="true")
         self.assertEqual(code, 1, out)
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js is not installed")
+class DatabaseAlarmTest(unittest.TestCase):
+    """.github/scripts/database-alarm.sh: one issue per outage, with a stand-in for gh."""
+
+    GH = """#!/bin/sh
+echo "$@" | head -1 >> "$GH_LOG"
+case "$1 $2" in
+  "issue list") cat "$GH_OPEN" ;;
+  "issue create") echo 7 > "$GH_OPEN" ;;
+  "issue close") : > "$GH_OPEN" ;;
+esac
+"""
+
+    def test_one_issue_per_outage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "gh").write_text(self.GH, encoding="utf-8")
+            (tmp / "gh").chmod(0o755)
+            (tmp / "open").write_text("", encoding="utf-8")
+            up = StandIn(lambda method, path: (200, []))
+            self.addCleanup(up.close)
+
+            def check(url):
+                (tmp / "log").write_text("", encoding="utf-8")
+                env = dict(os.environ, PATH="%s:%s" % (tmp, os.environ["PATH"]), GH_LOG=str(tmp / "log"), GH_OPEN=str(tmp / "open"),
+                           SUPABASE_URL=url, SUPABASE_SECRET_KEY=KEY, CHECK_WAIT_SECONDS="0", GITHUB_REPOSITORY="o/r", ALARM_ASSIGNEE="someone")
+                result = subprocess.run(["bash", str(REPO / ".github" / "scripts" / "database-alarm.sh")], env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertNotIn(KEY, result.stdout + result.stderr)
+                return [" ".join(l.split()[:2]) for l in (tmp / "log").read_text(encoding="utf-8").splitlines()]
+
+            down = closed_port_url()
+            self.assertEqual(check(up.url), ["issue list"])                                    # all is well: silence
+            self.assertEqual(check(down), ["issue list", "label create", "issue create"])      # the outage begins
+            self.assertEqual(check(down), ["issue list"])                                      # still down: no second alarm
+            self.assertEqual(check(up.url), ["issue list", "issue close"])                     # back again
+            self.assertEqual(check(up.url), ["issue list"])
 
 
 if __name__ == "__main__":

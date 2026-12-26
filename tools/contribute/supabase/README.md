@@ -9,8 +9,8 @@ The contribution tool's database, in the Supabase project `papiamento-contribute
 | `rls-test.sql` | Tries every access rule as test people and as an anonymous visitor, then rolls everything back. For a database with 001 and 002. |
 | `tests/` | Runs all of the above in a throwaway Postgres (`tests/run.sh`). The **Contribution database tests** workflow uses it. |
 | `email-template.html` | The sign-in email that shows the 6-digit code. |
-| `check_anon_access.mjs` | Proves from outside that the public key alone reads and writes nothing. The **Contribution security check** workflow runs it. |
-| `check_database_up.mjs` | Checks that the sign-in service answers and a table can be read. The **Contribution database check** workflow runs it on Mondays, Wednesdays and Fridays; a failed run means the database is down. |
+| `check_anon_access.mjs` | Proves from outside that the public key alone reads and writes nothing. The **Contribution security check** workflow runs it, weekly and by hand. During an outage it proves nothing: the weekly run then only warns, a run by hand turns red. |
+| `check_database_up.mjs` | Checks that the sign-in service answers and a table can be read. The **Contribution database check** workflow runs it on Mondays, Wednesdays and Fridays. When the database is down it opens one issue with the label `database-down`, and closes it when the database is back. |
 
 ## What the access rules guarantee
 

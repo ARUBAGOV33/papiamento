@@ -36,6 +36,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 
 - The README, the Hugging Face dataset card, GOVERNANCE.md and the audit note say what is true today: 18% of the words have translations, almost all of them machine drafts; the sentence prompts were drafted by an AI model; the written permission for the Departamento di Enseñansa books is pending; branch protection is off; and how the October 2026 audit samples were drawn was not fully recorded. The contribution tool is now the first thing a teacher sees.
+- An outage of the contribution tool's database gives one alarm: an issue that opens and closes by itself. It used to turn three workflows red, week after week.
+- Workflows name every action by its exact commit and run on fixed versions of Ubuntu and Node. Dependabot proposes updates once a month. A release now runs in three jobs, so the Hugging Face token and the right to write to the repository are never in the same job as the code that builds the files.
+- A new rule needs only its own files. The Gauntlet builds the contribution tool's copy of the rules fresh, and a workflow commits it after the merge. The committed copies no longer carry a commit number that made pull requests clash.
 - `SECURITY.md`: how to report a security or privacy problem in private, and what the contribution tool stores.
 
 ### Fixed

@@ -5,7 +5,7 @@
 // It needs only the two public values the website itself uses:
 //   SUPABASE_URL=... SUPABASE_PUBLISHABLE_KEY=... node tools/contribute/supabase/check_anon_access.mjs
 // The workflow "Contribution security check" runs it with the repository
-// variables. It never prints the key. Exit code 1 if anything is readable, or
+// variables. It never prints the key. Exit code 1 if anything is readable, 2
 // if the database did not answer, because then the run proved nothing.
 
 const url = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
@@ -55,7 +55,7 @@ async function expectNothing(label, path, init = {}) {
   const res = await fetch(url + "/auth/v1/settings", { headers }).catch((err) => ({ ok: false, status: err.message }));
   if (!res.ok) {
     console.log(`FAIL  cannot reach the Supabase project's public auth settings (${res.status}). The project may be paused: open the Supabase dashboard and restore it. Otherwise check SUPABASE_URL.`);
-    process.exit(1);
+    process.exit(typeof res.status === "number" && res.status < 500 ? 1 : 2); // 2: no answer
   }
   console.log("ok    reached the Supabase project");
 }
@@ -88,6 +88,6 @@ if (failures.length) {
 }
 if (unanswered.length) {
   console.log(`\n${unanswered.length} of ${checks} checks got no answer, so this run proves nothing about them. This is not a sign of a leak: the database is down or still waking up. Run the check again in a few minutes.`);
-  process.exit(1);
+  process.exit(2);
 }
 console.log(`\nAll ${checks} checks passed: the public key alone reads and writes nothing.`);

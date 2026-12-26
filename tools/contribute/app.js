@@ -2282,7 +2282,7 @@
     return {
       format: FORMAT,
       exported_at: now(),
-      tool: { kind: "prototype", data_built_from_commit: SAMPLE.built_from_commit },
+      tool: { kind: "prototype" },
       licences: { words: "CC-BY-4.0", sentences: "CC0-1.0" },
       people: state.people,
       answers: state.answers,
@@ -2494,7 +2494,7 @@
           el("li", null, "Translate sentences: " + SAMPLE.prompts.length + " English and Spanish prompts written for this prototype only. No Papiamento is shown or prefilled."),
           el("li", null, "Live checks: " + CHECKS.rules.length + " rules from rules/rules.jsonl, " + CHECKS.barbarismos.length + " barbarismos, " +
             CHECKS.variants.length + " Curaçao-Aruba pairs and the AB 2018 word list."),
-          el("li", null, "Data built from repository commit " + SAMPLE.built_from_commit + " by tools/contribute/build_sample.py.")),
+          el("li", null, "Data built by tools/contribute/build_sample.py.")),
         el("p", null, "The Papiamento interface text is a machine draft (pap_status = draft in ui-strings.tsv). Every word in it is an AB 2018 headword and no repo check fires on it, but a teacher must check its grammar and wording."),
         el("p", null, "Licences, as the maintainer decided on 2026-10-18: word translations CC BY 4.0 like the rest of the dataset; sentences and prompts CC0 1.0, so they can go to Common Voice.")),
       el("section", { class: "card danger" },

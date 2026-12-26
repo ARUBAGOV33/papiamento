@@ -2,8 +2,9 @@ name: Contribution database check
 
 # Three times a week, or by hand: check that the contribution tool's database
 # (Supabase) is up. A paused project loses its address, so the website still
-# loads but nobody can sign in. A failed run is the alarm: GitHub emails the
-# person who last changed the schedule below.
+# loads but nobody can sign in. An outage gives one alarm: an issue with the label
+# database-down, assigned to a maintainer. It is closed when the database is back.
+# The security check and the weekly sync skip their scheduled runs meanwhile.
 #
 # Needs: variable SUPABASE_URL and secret SUPABASE_SECRET_KEY, as the sync does.
 # It reads at most one row id and changes nothing.
@@ -17,21 +18,29 @@ on:
     paths:
       - 'tools/contribute/supabase/check_database_up.mjs'
       - '.github/workflows/contribute-database.yml'
+      - '.github/scripts/database-alarm.sh'
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   database-up:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Check that the database answers
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Check that the database answers, and open or close the issue
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: node tools/contribute/supabase/check_database_up.mjs
+          GH_TOKEN: ${{ github.token }}
+          ALARM_ASSIGNEE: victorgomesrt-rgb
+        run: bash .github/scripts/database-alarm.sh

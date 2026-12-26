@@ -42,20 +42,23 @@ jobs:
       PGHOST: localhost
       PGUSER: postgres
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@v7.0.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
 
-      - uses: actions/setup-node@v7.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
       - name: Get the supabase-js version the site uses, checked against its checksum
         run: python3 -c "import pathlib, sys; sys.path.insert(0, 'tools/contribute'); import build_site as b; b.vendor_supabase(pathlib.Path('$RUNNER_TEMP')); print(b.VENDOR_PATH)"
+
+      - name: Build the checker's data from the rules
+        run: python3 tools/contribute/build_sample.py --checks
 
       - name: From sign-in to a sync that passes the gauntlet
         run: node tools/contribute/tests/e2e.mjs "$RUNNER_TEMP"/vendor/supabase-js-*.js
@@ -64,7 +67,7 @@ jobs:
 
       - name: Keep the screens if it failed
         if: failure()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screens
           path: ${{ runner.temp }}/*.png

@@ -96,7 +96,7 @@ Then try this:
 
 ## Rebuild and test
 
-`build_sample.py` and `build_site.py` need PyMuPDF and Pillow. The validator itself needs neither.
+`build_sample.py` and `build_site.py` need PyMuPDF and Pillow. `build_sample.py --checks` needs neither: it rebuilds only the checks and the interface text, and a workflow does that after every merge.
 
 ```sh
 python3 tools/contribute/build_sample.py
