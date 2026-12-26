@@ -364,7 +364,7 @@ window.CONTRIB_CHECKS = {
   },
   {
    "rule_id": "RULE_ORT_032",
-   "pattern": "(?<![A-Za-zÀ-ÿñÑ'’])(cuat|cinc|shet|och|nueb|cuant)(?:| +| +['’] *|['’] +|(?<!cuant)(?:er|ro|o|e) +)or(?![A-Za-zÀ-ÿñÑ'])",
+   "pattern": "(?<![A-Za-zÀ-ÿñÑ'’])(cuat|cinc|shet|och|nueb|cuant)(?:| +| +['’] *|['’] +)or(?![A-Za-zÀ-ÿñÑ'])",
    "flags": "i",
    "replacement": "$1'or",
    "message": "Write this hour form with an apostrophe and no space: cuat'or, cinc'or, shet'or, och'or, nueb'or, cuant'or.",

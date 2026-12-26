@@ -22,7 +22,7 @@ tst-000020	A pesar mi malesa mi ta bin.	A pesar di mi malesa mi ta bin.	RULE_PRE
 tst-000021	E reunion ta di 10 or te cu 12 or.	E reunion ta di 10 or te 12 or.	RULE_PRE_TE_CU_001	dev	MOR2010	82	cristiansotogarciaxatech	issue-43	draft		
 tst-000022	Bo a ricibi e caba?	Bo a ricibie caba?		dev	AB2018	35	cristiansotogarciaxatech	issue-43	draft		No rule: the page joins e to a verb in i only when the i sounds as [j], which a checker cannot hear.
 tst-000023	Manda e awe.	Mand'e awe.		dev	AB2018	33	cristiansotogarciaxatech	issue-43	draft		No rule: the page asks for the apostrophe only when the vowel is dropped, which a checker cannot hear.
-tst-000024	Nos ta topa cinco or.	Nos ta topa cinc'or.	RULE_ORT_032	dev	AB2018	33	cristiansotogarciaxatech	issue-43	draft		
+tst-000024	Nos ta topa cinco or.	Nos ta topa cinc'or.		dev	AB2018	33	cristiansotogarciaxatech	issue-43	disputed		Waits for a ruling: AB 2018 lists cinc'or as an obligatory apostrophe form (p. 33), while _meta/invariants.md writes a numeral and or separately (p. 38).
 tst-000025	Mi ta bay djabierne.	Mi ta bay diabierna.	RULE_ORT_056	dev	AB2018	32	cristiansotogarciaxatech	issue-43	draft		
 tst-000026	E buki-nan ta caro.	E bukinan ta caro.	RULE_ORT_055	dev	AB2018	28	cristiansotogarciaxatech	issue-43	draft		
 tst-000027	E muchanannan ta aki.	E muchanan ta aki.	RULE_MOR_NOUN_PLURAL_009	dev	MOR2010	28	cristiansotogarciaxatech	issue-43	draft		
