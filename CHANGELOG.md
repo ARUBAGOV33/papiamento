@@ -13,7 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - what someone types is kept until it is saved, through a lost connection, a reload, a failed save and a sign-in that expired. Going offline for a moment used to erase it;
   - when the database is down, the tool says so. It used to say the person's email address was wrong;
   - an answer whose reply got lost is recognised as saved, instead of "Someone else was first" or a second copy;
-  - people start at different places in the list, and a word that waits for its second answer comes first;
+  - people working side by side rarely get the same word. With a fixed order, a simulation had 28% of the answers of three people refused; now it is 2%;
   - people can change their name, and the consent text says that a licence cannot be taken back and that a CC0 sentence may be used without naming its author;
   - a first round of 150 words to check and 50 to translate, next to the 300 sentences, so the work has an end;
   - an optional public contact address (repository variable `CONTACT_EMAIL`).

@@ -36,7 +36,7 @@ What the live tool does differently from the demo:
 - **Blind answers.** A contributor sees only their own answers. The queues come from `queue_state()`, which returns ids and counts, never other people's answers.
 - **The review board.** It appears for board members, and for maintainers while the board has fewer than two members. The database decides this, not the browser. Board members see everyone's answers, without emails.
 - **Kept answers.** What someone types is kept in the browser tab until it is saved: through a lost connection, a reload, a failed save and a sign-in that expired. Signing out removes it.
-- **Order.** A word that waits for its second answer comes first. Otherwise people start at different places in the list, so two teachers side by side don't do the same work.
+- **Order.** Each person gets one of the first 20 open items by chance, so people working side by side rarely do the same one.
 - **States.**
   - A loading screen while the tool connects.
   - An error screen with **Try again** if it can't connect. It says which it is: the person's connection, or the tool's database.
