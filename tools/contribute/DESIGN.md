@@ -93,8 +93,8 @@ contributor B ─┘                          differ ─► board member decides
 
 ### Rules the tool enforces
 
-- An item stops collecting answers after two.
-- A board member can't decide on an item they answered, wrote or rated.
+- An item stops collecting answers after two that say something. "I don't know this word" and three times "Not sure" don't count. After five answers of any kind, the word goes to the board anyway.
+- A board member can't decide on an item they answered, wrote or rated. If every board member took part in it, a maintainer who did not may decide it.
 - The board can also choose **Mark as disputed**. The row then goes to the pull request as `disputed`, with the decision id in `notes`, following GOVERNANCE.md "Disputes".
 
 ### How a decision becomes repo data
@@ -121,7 +121,7 @@ At first sign-in a contributor gives:
 
 Credit then appears in four places:
 
-- the handle in the data rows;
+- the handle in the data rows: a number such as `contributor-12`, never made from the person's name. The name appears only in the places below, and only if the person wants credit;
 - `_meta/contributors.tsv`;
 - the release notes;
 - the Zenodo record's contributors.
@@ -273,8 +273,8 @@ The prototype's "Translate words" order uses the same PDFs.
   - A contributor can ask to be un-named. Contributions already released under CC0 or CC BY can't be recalled, and the consent text says so.
   - Check with the Ministry which data-protection rules apply to a government-related project.
 - **Abuse:**
-  - email sign-in plus per-account limits;
-  - maintainers can disable an account;
+  - email sign-in plus limits per account per day: 400 answers, 400 ratings, 200 sentences;
+  - maintainers can switch an account off (`supabase/README.md`, "Stopping someone");
   - nothing is published without a board decision and a reviewed pull request.
 - **Copyright:**
   - Prompts are ours (CC0) or CC0 from Tatoeba.

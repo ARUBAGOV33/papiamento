@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - The **Contribution database check** workflow and `tools/contribute/supabase/check_database_up.mjs`: on Mondays, Wednesdays and Fridays they check that the contribution tool's sign-in service answers and a table can be read, and the run fails if not. The database was found paused on 5 November 2026, and was restored the same day; the website had kept loading, so nothing showed the problem. `tools/contribute/supabase/README.md` says what to do when it happens.
+- `tools/contribute/supabase/002_pilot.sql`: the contribution tool's database, ready for the teacher pilot. It must be run once in the Supabase SQL Editor, after `001`.
+  - Handles are numbers (`contributor-12`). They used to be made from the person's name, also for people who asked not to be named.
+  - "I don't know this word" and three times "Not sure" no longer use up one of a word's two answers; after five answers of any kind the word goes to the board.
+  - When every board member took part in an item, a maintainer who did not may decide it. Until now nobody could. GOVERNANCE.md says so too.
+  - The board can only decide items that are ready, there are limits per person per day, an account can be switched off, and the same sentence cannot be saved twice.
+  - The **Contribution database tests** workflow runs the migrations and every access rule in a throwaway Postgres on each pull request that changes them.
 
 ### Fixed
 

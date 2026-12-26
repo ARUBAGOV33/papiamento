@@ -1,0 +1,43 @@
+name: Contribution database tests
+
+# Runs the contribution tool's migrations and access-rule tests in a throwaway
+# Postgres. It never touches the real project and needs no secrets, so it also
+# runs on pull requests from forks.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'tools/contribute/supabase/**'
+      - '.github/workflows/contribute-database-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/contribute/supabase/**'
+      - '.github/workflows/contribute-database-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  access-rules:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17   # the version Supabase runs
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the migrations and the access-rule tests
+        run: bash tools/contribute/supabase/tests/run.sh
