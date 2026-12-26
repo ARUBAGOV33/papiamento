@@ -71,6 +71,7 @@ Also:
 - Nobody approves their own pull request.
 - A row may be set to `reviewed` only by a review-board member, who adds their GitHub username to `reviewed_by`. The person named in `reviewed_by` must be the author of the pull request or one of its approvers.
 - A board member can review many rows in one pull request, but must have checked each row against its source page.
+- In the contribution tool nobody decides an item they answered, wrote or rated. If that leaves no board member for an item, a maintainer who did not take part decides it.
 - Code owners are listed in [`.github/CODEOWNERS`](.github/CODEOWNERS). Branch protection on `main` requires a code-owner review. The maintainers check the other conditions before merging.
 
 ## Disputes
