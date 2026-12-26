@@ -82,15 +82,35 @@ python3 tools/build_dist.py --check            # build into a temporary folder a
 
 | File | Content |
 |---|---|
-| `<table>.jsonl` | One JSON object per row for each table in `_meta/schema/registry.json`. Multi-value cells (`alt`, `en`, `nl`, `es`, `translated_by`, `reviewed_by`, `right`, `authors`) become lists. |
+| `<table>.jsonl` | One JSON object per row for each table in `_meta/schema/registry.json`. Multi-value cells (`alt`, `en`, `nl`, `es`, `translated_by`, `reviewed_by`, `right`, `authors`) become lists. `words.jsonl` also gets `word_class` and `word_class_evidence` (`word_classes.py`). |
 | `grammar.jsonl` | One object per grammar file: front matter, the rule text and the example lists. |
 | `rules.jsonl` | The machine rules, with severity, status, source and page from the grammar file. |
 | `rule_pack.json` | Machine rules, barbarismos and Curaçao-to-Aruba pairs in one file, for a writing checker. |
+| `pap-AW-words.txt`, `pap_AW.dic`, `pap_AW.aff`, `papiamento-aruba.oxt` | A plain word list, and a spelling dictionary for Hunspell and LibreOffice (`build_dictionary.py`). |
 | `README.md` | The Hugging Face dataset card, filled in from `release/dataset-card.md`. |
 | `RELEASE_NOTES.md` | Rows per table and status, then the version's section of `CHANGELOG.md`. |
 | `manifest.json` | Counts, and the size and SHA-256 of every other file. |
 
 The same input always gives byte-identical output. See [RELEASING.md](../RELEASING.md) for how a release is published.
+
+## build_dictionary.py (word list and spelling dictionary)
+
+Makes the word list and the Hunspell and LibreOffice dictionaries from the lexicon tables. The plural *-nan* and the pronoun *e* after a verb (*cumpr'e*, *bistie*) are rules, not entries. Curaçao spellings and barbarismos get the Aruban form as the suggestion. Standard library only.
+
+```sh
+python3 tools/build_dictionary.py kas casnan "cumpr'e"    # is each word accepted?
+python3 tools/build_dictionary.py --out some-folder
+```
+
+A spelling dictionary accepts words, not sentences. Barbarismos that are also official words (*en*, *mayo*, *todo*, *eigenlijk*) or that consist of official words (*de la*) are accepted. Only the checker in `contribute/` can advise on those.
+
+## word_classes.py (what a word can be)
+
+Works out from printed evidence whether a word can be a verb, a noun, a pronoun and so on, for the 26% of words that have any. `--review` lists verbs whose translation gives only a noun, for reviewers. Nothing is written to `lexicon/`: the `pos` column holds only what the law prints.
+
+## check_pages.py (is it really on that page?)
+
+Compares every headword and verb form with the text of the PDF page it cites, and every headword of the official list with the table, so a changed word, a wrong page or a lost row cannot be merged unseen. The **Page check** workflow runs it. Needs PyMuPDF.
 
 ## add_prompts.py (a batch of prompts for the parallel sentences)
 

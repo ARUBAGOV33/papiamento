@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added (word list, dictionary, word classes)
+
+- A word list (`pap-AW-words.txt`) and a spelling dictionary for LibreOffice (`papiamento-aruba.oxt`) and other programs that use Hunspell (`pap_AW.dic`, `pap_AW.aff`), in every release from the next one on. It knows the plural *-nan* and *cumpr'e*, and suggests the Aruban form for Curaçao spellings.
+- `words.jsonl` says for 4,300 words (27%) what they can be (`word_class`: verb, noun, pronoun ...), with the printed evidence (`word_class_evidence`). `pos` still holds only what the law prints. `python3 tools/word_classes.py --review` lists 70 verbs whose translation gives only a noun.
+- The **Page check** workflow: every headword and verb form must be on the PDF page it cites, and every headword of the official list must have a row.
+
 ### Added
 
 - The **Contribution database check** workflow and `tools/contribute/supabase/check_database_up.mjs`: on Mondays, Wednesdays and Fridays they check that the contribution tool's sign-in service answers and a table can be read, and the run fails if not. The database was found paused on 5 November 2026, and was restored the same day; the website had kept loading, so nothing showed the problem. `tools/contribute/supabase/README.md` says what to do when it happens.
