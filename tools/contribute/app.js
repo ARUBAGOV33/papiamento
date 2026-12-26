@@ -54,7 +54,6 @@
     status: "loading", error: null, client: null, user: null,
     qs: null,                       // queue_state(): ids and counts only
     closed: { review: new Set(), translate: new Set() },
-    started: { review: new Set(), translate: new Set() },   // words that wait for a second answer
     promptN: {},                    // prompt id -> number of sentences written for it
     rateList: [],                   // rate_queue(): sentences to rate, without authors
     credits: null, creditsError: false
@@ -316,24 +315,20 @@
   function translateQueue() { return SAMPLE.translate.filter(function (w) { return openForMe("translate", w.id); }); }
 
   // Which item to show: the one already on the screen, then one with something
-  // typed in it, then one that waits for a second answer, and otherwise one of
-  // the first in the list, by chance.
+  // typed in it, and otherwise one of the first in the list, by chance. With a
+  // fixed order, people working side by side get the same word, and the third
+  // one's answer is refused: 28% of all answers with 3 people, 52% with 5. One of
+  // the first 20 makes that 2% and 6% (simulated: 45 seconds a word, 30 minutes).
   function pick(kind, queue, spread) {
     queue = queue.filter(function (x) { return !session.skipped[kind].has(x.id); });
     if (!queue.length) return null;
     var same = queue.filter(function (x) { return x.id === session.current[kind]; });
     if (same.length) return same[0];
     var pool = queue.filter(function (x) { return typed(kind, x.id); }).slice(0, 1);
-    if (!pool.length) pool = queue.filter(function (x) { return isStarted(kind, x.id); });
     if (!pool.length) pool = queue;
     var x = pool[Math.floor(Math.random() * Math.min(pool.length, spread || SPREAD))];
     session.current[kind] = x.id;
     return x;
-  }
-
-  function isStarted(kind, item) {
-    if (kind !== "review" && kind !== "translate") return false;
-    return LIVE ? live.started[kind].has(item) : answersFor(kind, item).length === 1;
   }
 
   function translationsOf(promptId) {
@@ -510,7 +505,6 @@
       live.qs = qs;
       live.queueAt = Date.now();
       live.closed = { review: new Set(qs.review_closed || []), translate: new Set(qs.translate_closed || []) };
-      live.started = { review: new Set(qs.review_started || []), translate: new Set(qs.translate_started || []) };
       live.promptN = {};
       (qs.prompts || []).forEach(function (p) { live.promptN[p.ref] = p.n; });
     });
@@ -635,7 +629,6 @@
     if (live.status === "signed_out" && !live.user) return;
     live.user = null; live.qs = null; live.leaving = false; live.rateList = []; live.credits = null;
     live.closed = { review: new Set(), translate: new Set() }; live.promptN = {};
-    live.started = { review: new Set(), translate: new Set() };
     var prefs = { ui_lang: state.ui_lang, show_unknown: state.show_unknown };
     state = Object.assign(blank(), prefs);
     session = freshSession();
