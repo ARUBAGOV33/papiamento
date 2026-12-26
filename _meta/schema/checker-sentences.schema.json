@@ -1,0 +1,135 @@
+{
+  "title": "Checker test sentences: a sentence with one mistake, and the same sentence corrected",
+  "fields": [
+    {
+      "name": "id",
+      "type": "string",
+      "description": "Stable id, never reused",
+      "constraints": {
+        "required": true,
+        "pattern": "^tst-[0-9]{6}$",
+        "unique": true
+      }
+    },
+    {
+      "name": "text",
+      "type": "string",
+      "description": "The sentence with one mistake",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "expected",
+      "type": "string",
+      "description": "The corrected sentence. The checker must not flag it.",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "rule_ids",
+      "type": "string",
+      "description": "The rule or rules in rules/rules.jsonl that must fire on text, separated by '; '. Empty: no rule catches this mistake yet, and notes says why.",
+      "constraints": {
+        "pattern": "^RULE_[A-Z0-9_]+(; RULE_[A-Z0-9_]+)*$"
+      }
+    },
+    {
+      "name": "split",
+      "type": "string",
+      "description": "dev: a rule was written with this sentence in view, so it shows that nothing broke, not how good the checker is. test: nobody wrote a rule from it; only these count for the catch rate.",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "dev",
+          "test"
+        ]
+      }
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "description": "The source that shows the corrected form is right",
+      "constraints": {
+        "required": true,
+        "pattern": "^[A-Z]{2,5}[0-9]{4}[a-z]?$"
+      }
+    },
+    {
+      "name": "page",
+      "type": "string",
+      "description": "Printed page in that source",
+      "constraints": {
+        "required": true
+      }
+    },
+    {
+      "name": "author",
+      "type": "string",
+      "description": "Handle of the person who sent the sentence (_meta/contributors.tsv)",
+      "constraints": {
+        "required": true,
+        "pattern": "^[A-Za-z0-9-]+$"
+      }
+    },
+    {
+      "name": "batch",
+      "type": "string",
+      "description": "Where it came from, such as issue-43",
+      "constraints": {
+        "required": true,
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      }
+    },
+    {
+      "name": "status",
+      "type": "string",
+      "description": "draft | reviewed | disputed | deprecated",
+      "constraints": {
+        "required": true,
+        "enum": [
+          "draft",
+          "reviewed",
+          "disputed",
+          "deprecated"
+        ]
+      }
+    },
+    {
+      "name": "reviewed_by",
+      "type": "string",
+      "description": "GitHub usernames of the review-board members who confirmed the row, separated by '; '. Required when status is reviewed.",
+      "constraints": {
+        "pattern": "^[A-Za-z0-9-]+(; [A-Za-z0-9-]+)*$"
+      }
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "description": "Why no rule catches it, or anything a reviewer should know"
+    }
+  ],
+  "x-papiamento": {
+    "sort_by": [
+      "id"
+    ],
+    "aruban_text": [
+      "expected"
+    ],
+    "sentence_text": [
+      "expected"
+    ],
+    "unique_together": [
+      [
+        "text"
+      ]
+    ],
+    "contributor_refs": [
+      "author",
+      "reviewed_by"
+    ]
+  },
+  "$comment": "For eval/checker/sentences.tsv. text is not checked: it holds the mistake. CC BY 4.0. See eval/README.md.",
+  "primaryKey": "id"
+}
