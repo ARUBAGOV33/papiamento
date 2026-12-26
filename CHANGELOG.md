@@ -10,6 +10,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - The **Contribution database check** workflow and `tools/contribute/supabase/check_database_up.mjs`: on Mondays, Wednesdays and Fridays they check that the contribution tool's sign-in service answers and a table can be read, and the run fails if not. The database was found paused on 5 November 2026, and was restored the same day; the website had kept loading, so nothing showed the problem. `tools/contribute/supabase/README.md` says what to do when it happens.
 
+### Changed
+
+- The README, the Hugging Face dataset card, GOVERNANCE.md and the audit note say what is true today: 18% of the words have translations, almost all of them machine drafts; the sentence prompts were drafted by an AI model; the written permission for the Departamento di Enseñansa books is pending; branch protection is off; and how the October 2026 audit samples were drawn was not fully recorded. The contribution tool is now the first thing a teacher sees.
+- `SECURITY.md`: how to report a security or privacy problem in private, and what the contribution tool stores.
+
 ### Fixed
 
 - `check_anon_access.mjs` no longer says "the public key can reach data" when the database answers with a server error or not at all. Those checks now count as unanswered: the run still fails, but says the database is down or waking up, and a real leak is still reported first.

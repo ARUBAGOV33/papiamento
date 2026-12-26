@@ -44,9 +44,9 @@ Only files that match a glob in `_meta/schema/registry.json` are checked, plus `
 
 G5 runs every function in `G5_CHECKS`; add rule tests there.
 
-## contribute/ (prototype)
+## contribute/ (the contribution tool)
 
-The contribution tool's clickable prototype for teachers and linguists (board card P2-09): checking machine translations, translating words and translating sentences, with live checks from `rules/`, `lexicon/barbarismos/` and `lexicon/variants/`. It runs from a local file and sends nothing anywhere. See [contribute/README.md](contribute/README.md) and the design in [contribute/DESIGN.md](contribute/DESIGN.md).
+The website where teachers and linguists help without a GitHub account (board card P2-09), live at <https://arubagov33.github.io/papiamento/>: checking machine translations, translating words and translating sentences, with live checks from `rules/`, `lexicon/barbarismos/` and `lexicon/variants/`. The live site keeps answers in a database (`contribute/supabase/`). Opened from the folder it is a demo that sends nothing anywhere. See [contribute/README.md](contribute/README.md) and the design in [contribute/DESIGN.md](contribute/DESIGN.md).
 
 ## build_pages.py (progress pages)
 

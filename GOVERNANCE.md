@@ -71,7 +71,7 @@ Also:
 - Nobody approves their own pull request.
 - A row may be set to `reviewed` only by a review-board member, who adds their GitHub username to `reviewed_by`. The person named in `reviewed_by` must be the author of the pull request or one of its approvers.
 - A board member can review many rows in one pull request, but must have checked each row against its source page.
-- Code owners are listed in [`.github/CODEOWNERS`](.github/CODEOWNERS). Branch protection on `main` requires a code-owner review. The maintainers check the other conditions before merging.
+- Code owners are listed in [`.github/CODEOWNERS`](.github/CODEOWNERS). GitHub does not enforce these conditions yet: branch protection on `main` is off, and only the gauntlet runs by itself. The maintainers check them before merging.
 
 ## Disputes
 

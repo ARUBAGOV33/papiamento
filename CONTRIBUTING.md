@@ -12,7 +12,11 @@ If you are a developer, skip to [The developer route](#the-developer-route).
 4. **Never paste from copyrighted dictionaries, websites, Glosbe or newspapers.** Write in your own words, or use a source listed in `sources/sources.tsv`. See [Copyright](#copyright).
 5. **What you send is published openly.** Data and documentation are published under [CC BY 4.0](LICENSE-DATA); sentences in `corpus/parallel/` and `eval/parallel/` under [CC0 1.0](LICENSE-DATA); code under [Apache-2.0](LICENSE). By contributing, you confirm you wrote the content yourself or that it comes from an allowed source. You are credited in [`_meta/contributors.tsv`](_meta/contributors.tsv).
 
-## Four ways to help
+## Start here: the contribution tool
+
+At <https://arubagov33.github.io/papiamento/> you can check translations, translate words and write sentences in Aruban Papiamento. You sign in with your email and need no GitHub account. Two people answer each item, and a member of the review board decides.
+
+## Four ways to help on GitHub
 
 Each way has two routes:
 
