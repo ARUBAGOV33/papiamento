@@ -55,7 +55,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           (cd dist && zip -q -r "../papiamento-$TAG.zip" .)
-          gh release upload "$TAG" dist/*.jsonl dist/rule_pack.json dist/manifest.json "papiamento-$TAG.zip" --clobber
+          gh release upload "$TAG" dist/*.jsonl dist/rule_pack.json dist/manifest.json dist/pap-AW-words.txt dist/pap_AW.dic dist/pap_AW.aff dist/papiamento-aruba.oxt "papiamento-$TAG.zip" --clobber
 
       - name: Publish to Hugging Face
         if: env.HAS_HF_TOKEN == 'true'

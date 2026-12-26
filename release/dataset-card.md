@@ -97,7 +97,7 @@ Each table is a configuration with one `train` split, except `eval_prompts`, who
 
 | Configuration | What it holds |
 |---|---|
-| `words` | Every headword of the AB 2018 word list: `lemma`, alternative forms (`alt`), the law's own labels (`tag`), part of speech, `en`/`nl`/`es` translations, and the printed page. `letter` is the letter folder in the repository. |
+| `words` | Every headword of the AB 2018 word list: `lemma`, alternative forms (`alt`), the law's own labels (`tag`), part of speech where the law gives one (`pos`), `en`/`nl`/`es` translations, and the printed page. `word_class` says what a word can be on printed evidence elsewhere in this dataset (a word with a printed gerund can be a verb), and `word_class_evidence` names those rows; it does not say everything a word can be. `letter` is the letter folder in the repository. |
 | `numbers` | Cardinals, ordinals, fractions, multiples, clock times and worked examples. `file` names the source file (`cardinals`, `ordinals`...). |
 | `calendar` | Days of the week and months, lowercase as the law requires. |
 | `barbarismos` | Forms to avoid (`wrong`) with the Aruban form to use (`right`), the language they come from and the reason. |
@@ -117,7 +117,7 @@ Each table is a configuration with one `train` split, except `eval_prompts`, who
 | `milestones` | The project's phases P0 to P4 and what is left in each. |
 | `contributors` | Everyone the data credits, by handle, credit name and role. No contact details. |
 
-Columns that can hold several values (`alt`, `en`, `nl`, `es`, `translated_by`, `reviewed_by`, `right`, `authors`, `features`, `related`) are lists. All other values are strings; an empty string means "not known yet".
+Columns that can hold several values (`alt`, `en`, `nl`, `es`, `translated_by`, `reviewed_by`, `right`, `authors`, `features`, `related`, `word_class`, `word_class_evidence`) are lists. All other values are strings; an empty string means "not known yet".
 
 Each row's `status` is one of:
 
@@ -133,6 +133,9 @@ Each row's `status` is one of:
 | File | Content |
 |---|---|
 | `rule_pack.json` | Everything a writing checker needs in one file: the machine rules, the barbarismos and the Curaçao-to-Aruba pairs. |
+| `pap-AW-words.txt` | Every word, one per line, with the plural in *-nan* where a word can take it. For any program that wants a plain list. |
+| `papiamento-aruba.oxt` | Spelling dictionary for LibreOffice (Tools → Extensions → Add). It suggests the Aruban form for Curaçao spellings: *cas* for *kas*. |
+| `pap_AW.dic`, `pap_AW.aff` | The same dictionary in Hunspell format, for other programs. |
 | `manifest.json` | Row counts per table and status, and the SHA-256 of every file. |
 | `RELEASE_NOTES.md` | Rows per table and status for this version. |
 
