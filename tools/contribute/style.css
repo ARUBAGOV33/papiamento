@@ -486,15 +486,19 @@ legend { padding: 0; }
 .draft-row span[lang] { font-size: var(--fs-lg); font-weight: 600; }
 
 .choices-big { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--s2); }
-.choice-big { cursor: pointer; position: relative; }
+.choice-big { cursor: pointer; position: relative; display: flex; container-type: inline-size; }
 .choice-big:active .face, .tile-choice:active .face, .mode-row:active, .queue-row:active, .consent-card:active, .board-cta:active { transform: scale(0.98); }
 .choice-big .face, .tile-choice .face, .mode-row, .queue-row, .consent-card, .board-cta { transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease; }
+/* Labels can be longer than the English ones (Papiamento "No ta corecto",
+   "Mester un coreccion"). A long label wraps inside its button instead of
+   running past the edge, and every button in a row keeps the same height. */
 .choice-big .face {
-  display: flex; align-items: center; justify-content: center; gap: var(--s2);
-  min-height: var(--tap); padding: 0 var(--s3); border-radius: var(--radius-sm);
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: var(--tap); padding: var(--s1) var(--s2); border-radius: var(--radius-sm);
   border: 1px solid var(--line-strong); border-bottom-width: 2px; background: var(--surface);
-  font-weight: 600; color: var(--ink-2); text-align: center;
+  font-weight: 600; color: var(--ink-2); text-align: center; line-height: 1.2;
 }
+.choice-big .face > span { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
 .choice-big .face .icon { width: 18px; height: 18px; }
 .choice-big input:focus-visible + .face { outline: 2px solid var(--blue); outline-offset: 2px; }
 .choice-big.correct input:checked + .face, .choice-big.good input:checked + .face { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
@@ -797,8 +801,15 @@ table.tsv td { white-space: nowrap; }
   .decision-bar { margin: var(--s4) calc(-1 * var(--s4)) calc(-1 * var(--s4)); padding: var(--s3) var(--s4); }
   .tiles3 { gap: var(--s2); }
   .tile-choice .face { padding: var(--s3) var(--s1); }
-  .choice-big .face { gap: 6px; padding: 0 var(--s2); font-size: var(--fs-sm); white-space: nowrap; }
+  .choice-big .face { gap: 6px; font-size: var(--fs-sm); }
   .choice-big .face .icon { width: 16px; height: 16px; }
+}
+/* Answer buttons on a phone: the icon goes above the label on every button,
+   so a row looks the same whichever labels are long. After the phone rules
+   above, so it wins over them. */
+@container (max-width: 120px) { .choice-big .face { flex-direction: column; gap: 2px; padding: var(--s2) var(--s1); } }
+@media (max-width: 420px) {
+  @container (max-width: 175px) { .choice-big .face { flex-direction: column; gap: 2px; padding: var(--s2) var(--s1); } }
 }
 
 /* While a sheet is open, toasts move to the top so they never cover its buttons. */
