@@ -21,10 +21,11 @@ What it writes:
 - config.js: live mode, the Supabase URL and the publishable key. Both are
   public by design: the database's access rules decide what they can reach
   (supabase/README.md). The script refuses a secret key;
-- data/sample.js: every machine-drafted word to check, the words with no
+- data/sample.js: the machine-drafted words to check, the words with no
   translation that occur in the repo's texts (ordered by tools/word_frequency.py,
   as the maintainer decided on 2026-10-18), and every prompt in
-  corpus/parallel/ and eval/parallel/;
+  corpus/parallel/ and eval/parallel/. --first-round keeps only the most
+  frequent words, so the work has an end people can see;
 - data/checks.js, data/strings.js: the live checks and the interface text, as
   build_sample.py builds them (the Papiamento text check runs here too);
 - crops/<id>.png: the entry's own column of the printed AB 2018 word-list page;
@@ -65,6 +66,9 @@ VENDOR_PATH = "vendor/supabase-js-%s.js" % SUPABASE_JS["version"]
 
 STATIC = ["index.html", "style.css", "theme.js", "app.js", "checker.js", "assets"]
 REPO_URL = "https://github.com/ARUBAGOV33/papiamento"
+# The first round, for a handful of teachers: with the 300 prompts it is roughly
+# 1,000 to 1,300 answers. All words together would be about 9,800.
+FIRST_ROUND = {"check": 150, "translate": 50}
 FREQ_LABEL = ("how often the word occurs in the repo's shareable PDFs and contributed sentences "
               "(tools/word_frequency.py)")
 
@@ -100,12 +104,23 @@ def check_publishable_key(key):
     raise ValueError("SUPABASE_PUBLISHABLE_KEY is not a publishable key (sb_publishable_...)")
 
 
-def site_config(live, url, key):
+def check_contact(address):
+    """The project's public address, shown in the tool. Empty: no contact line."""
+    address = (address or "").strip()
+    if address and not re.match(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$", address):
+        raise ValueError("CONTACT_EMAIL is not an email address")
+    return address
+
+
+def site_config(live, url, key, contact=""):
     if not live:
         return {"mode": "demo", "repo": REPO_URL}
     origin = check_url(url)
-    return {"mode": "live", "supabaseUrl": origin, "supabaseKey": check_publishable_key(key),
-            "supabaseJs": VENDOR_PATH, "repo": REPO_URL}
+    config = {"mode": "live", "supabaseUrl": origin, "supabaseKey": check_publishable_key(key),
+              "supabaseJs": VENDOR_PATH, "repo": REPO_URL}
+    if check_contact(contact):
+        config["contact"] = check_contact(contact)
+    return config
 
 
 def csp(config):
@@ -143,7 +158,15 @@ def _import(name, path):
     return mod
 
 
-def catalog(out, bs, wf):
+def most_used(rows, scores, limit):
+    """The limit most frequent words, in the order they had. None: all of them."""
+    if limit is None or len(rows) <= limit:
+        return rows
+    chosen = set(w["id"] for w in sorted(rows, key=lambda w: (-scores.get(w["id"], 0), w["id"]))[:limit])
+    return [w for w in rows if w["id"] in chosen]
+
+
+def catalog(out, bs, wf, check=None, translate_n=None):
     """Words to check, words to translate, and the prompts, with a crop for each word."""
     import fitz  # PyMuPDF
 
@@ -155,6 +178,7 @@ def catalog(out, bs, wf):
     translate = [w for w in words if not (w["en"] or w["nl"] or w["es"]) and w["status"] == "draft"
                  and scores.get(w["id"], 0) > 0]
     translate.sort(key=lambda w: (-scores[w["id"]], w["lemma"].casefold(), w["id"]))
+    review, translate = most_used(review, scores, check), most_used(translate, scores, translate_n)
 
     doc = fitz.open(ROOT / "sources" / "pdf" / "AB2018.pdf")
     (out / "crops").mkdir(parents=True, exist_ok=True)
@@ -226,10 +250,14 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="folder to write the site into (emptied first)")
     ap.add_argument("--live", action="store_true", help="connect to Supabase (needs SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY)")
     ap.add_argument("--vendor", action="store_true", help="download the pinned supabase-js into vendor/")
+    ap.add_argument("--first-round", action="store_true",
+                    help="only the %d most frequent words to check and the %d most frequent to translate (FIRST_ROUND)"
+                    % (FIRST_ROUND["check"], FIRST_ROUND["translate"]))
     args = ap.parse_args(argv)
 
     try:
-        config = site_config(args.live, os.environ.get("SUPABASE_URL", ""), os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""))
+        config = site_config(args.live, os.environ.get("SUPABASE_URL", ""), os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""),
+                             os.environ.get("CONTACT_EMAIL", ""))
     except ValueError as err:
         raise SystemExit("config: %s" % err)
 
@@ -273,7 +301,8 @@ def main(argv=None):
         return 1
 
     commit = os.environ.get("GITHUB_SHA", "")[:7]
-    sample, missing = catalog(out, bs, wf)
+    size = FIRST_ROUND if args.first_round else {"check": None, "translate": None}
+    sample, missing = catalog(out, bs, wf, size["check"], size["translate"])
     sample["built_from_commit"] = commit
     checks = {
         "built_from_commit": commit,

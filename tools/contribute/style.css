@@ -368,6 +368,10 @@ input:disabled { opacity: .5; }
 textarea { resize: vertical; line-height: 1.5; }
 select { width: 100%; }
 .field > label, .field > legend { display: flex; align-items: center; gap: var(--s2); font-size: var(--fs-sm); font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+.empty-actions .btn + p { margin-top: var(--s4); }
+.inline-save { display: flex; gap: var(--s2); }
+.inline-save input { flex: 1; min-width: 0; }
+.inline-save .btn { flex: none; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { padding: 0; }
 .hint { color: var(--warn); font-size: var(--fs-caption); min-height: 1.2em; margin-top: var(--s1); }

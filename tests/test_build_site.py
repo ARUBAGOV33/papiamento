@@ -69,6 +69,13 @@ class TestConfig(unittest.TestCase):
         self.assertIn("connect-src 'self' https://abc.supabase.co wss://abc.supabase.co", policy)
         self.assertNotIn("unsafe-eval", policy)
 
+    def test_contact_address_is_optional_and_checked(self):
+        self.assertNotIn("contact", bs.site_config(True, "https://abc.supabase.co", "sb_publishable_x1"))
+        self.assertEqual(bs.site_config(True, "https://abc.supabase.co", "sb_publishable_x1", " hello@example.org ")["contact"], "hello@example.org")
+        for bad in ("hello", "a@b", "x@example.org?subject=y", "javascript:alert(1)@x.org"):
+            with self.assertRaises(ValueError):
+                bs.site_config(True, "https://abc.supabase.co", "sb_publishable_x1", bad)
+
     def test_live_without_values_fails(self):
         with self.assertRaises(ValueError):
             bs.site_config(True, "", "")
@@ -77,6 +84,19 @@ class TestConfig(unittest.TestCase):
         self.assertRegex(bs.SUPABASE_JS["version"], r"^\d+\.\d+\.\d+$")
         self.assertIn(bs.SUPABASE_JS["version"], bs.SUPABASE_JS["tarball"])
         self.assertTrue(bs.SUPABASE_JS["integrity"].startswith("sha512-"))
+
+
+class TestFirstRound(unittest.TestCase):
+    ROWS = [{"id": "pap-00000%d" % n} for n in range(1, 6)]
+    SCORES = {"pap-000001": 1, "pap-000003": 9, "pap-000004": 5, "pap-000005": 9}
+
+    def test_keeps_the_most_used_words_in_their_order(self):
+        kept = bs.most_used(self.ROWS, self.SCORES, 3)
+        self.assertEqual([w["id"] for w in kept], ["pap-000003", "pap-000004", "pap-000005"])
+
+    def test_no_limit_keeps_everything(self):
+        self.assertEqual(bs.most_used(self.ROWS, self.SCORES, None), self.ROWS)
+        self.assertEqual(bs.most_used(self.ROWS, self.SCORES, 50), self.ROWS)
 
 
 if __name__ == "__main__":

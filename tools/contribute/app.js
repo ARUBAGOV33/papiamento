@@ -38,9 +38,12 @@
   var SIM_DELAY = { normal: 450, slow: 1800, fail: 1000 };
   var CONFIG = window.CONTRIB_CONFIG || { mode: "demo" };
   var LIVE = CONFIG.mode === "live";
-  var CONSENT_VERSION = "tool-2026-10";   // profiles.consent_version: the consent text people agree to
+  var CONSENT_VERSION = "tool-2026-12";   // profiles.consent_version: the consent text people agree to
   var PREFS_KEY = "pap-contrib-prefs-v1"; // live: only the screen language and the checker switch stay in the browser
+  var DRAFTS_KEY = "pap-contrib-drafts-v1"; // what is typed but not saved yet, in this browser tab only
   var RESEND_SECONDS = 60;
+  var TIMEOUT_MS = CONFIG.timeoutMs || 20000; // a request without an answer counts as failed, so no button spins forever
+  var SPREAD = 20;                         // people working side by side start among the first 20, not all on the same word
 
   var storageBlocked = false;
   var state = load();
@@ -51,6 +54,7 @@
     status: "loading", error: null, client: null, user: null,
     qs: null,                       // queue_state(): ids and counts only
     closed: { review: new Set(), translate: new Set() },
+    started: { review: new Set(), translate: new Set() },   // words that wait for a second answer
     promptN: {},                    // prompt id -> number of sentences written for it
     rateList: [],                   // rate_queue(): sentences to rate, without authors
     credits: null, creditsError: false
@@ -60,7 +64,7 @@
     return {
       skipped: { review: new Set(), translate: new Set(), sentences: new Set(), rate: new Set() },
       stayOn: null,
-      draft: {},
+      current: {},                  // task -> the item on the screen, so a redraw shows the same one
       onb: { step: 0, email: "", profile: null },
       boardTab: "open",
       boardSel: null
@@ -100,6 +104,33 @@
       else window.localStorage.setItem(KEY, JSON.stringify(state));
       storageBlocked = false;
     } catch (e) { storageBlocked = true; }
+  }
+
+  // What someone typed and has not saved yet. It survives a redraw, a reload, a
+  // lost connection and a sign-in that expired. Kept per person, so the next
+  // person on a shared computer never sees it, and dropped when they sign out.
+  var forms = (function () {
+    try { return JSON.parse(window.sessionStorage.getItem(DRAFTS_KEY) || "{}") || {}; } catch (e) { return {}; }
+  })();
+
+  function formKey(kind, item) { return state.current + "|" + kind + "|" + item; }
+  function typed(kind, item) { return forms[formKey(kind, item)] || null; }
+
+  function keep(kind, item, form) {
+    if (form) forms[formKey(kind, item)] = form; else delete forms[formKey(kind, item)];
+    try { window.sessionStorage.setItem(DRAFTS_KEY, JSON.stringify(forms)); } catch (e) { /* kept in memory */ }
+  }
+
+  function dropForms() {
+    forms = {};
+    try { window.sessionStorage.removeItem(DRAFTS_KEY); } catch (e) { /* nothing was stored */ }
+  }
+
+  // The task with something typed but not saved, to go back to after signing in again.
+  function unfinishedTask() {
+    var mine = Object.keys(forms).filter(function (k) { return k.indexOf(state.current + "|") === 0; });
+    var kind = mine.length ? mine[0].split("|")[1] : null;
+    return TASKS[kind] ? kind : null;
   }
 
   function newId(prefix) {
@@ -284,6 +315,27 @@
   function reviewQueue() { return SAMPLE.review.filter(function (w) { return openForMe("review", w.id); }); }
   function translateQueue() { return SAMPLE.translate.filter(function (w) { return openForMe("translate", w.id); }); }
 
+  // Which item to show: the one already on the screen, then one with something
+  // typed in it, then one that waits for a second answer, and otherwise one of
+  // the first in the list, by chance.
+  function pick(kind, queue, spread) {
+    queue = queue.filter(function (x) { return !session.skipped[kind].has(x.id); });
+    if (!queue.length) return null;
+    var same = queue.filter(function (x) { return x.id === session.current[kind]; });
+    if (same.length) return same[0];
+    var pool = queue.filter(function (x) { return typed(kind, x.id); }).slice(0, 1);
+    if (!pool.length) pool = queue.filter(function (x) { return isStarted(kind, x.id); });
+    if (!pool.length) pool = queue;
+    var x = pool[Math.floor(Math.random() * Math.min(pool.length, spread || SPREAD))];
+    session.current[kind] = x.id;
+    return x;
+  }
+
+  function isStarted(kind, item) {
+    if (kind !== "review" && kind !== "translate") return false;
+    return LIVE ? live.started[kind].has(item) : answersFor(kind, item).length === 1;
+  }
+
   function translationsOf(promptId) {
     return state.translations.filter(function (tr) { return tr.prompt === promptId; });
   }
@@ -405,7 +457,40 @@
   }
 
   function db(query) {
-    return Promise.resolve(query).then(function (res) { if (res.error) throw res.error; return res.data; });
+    return Promise.resolve(query).then(function (res) {
+      if (!res.error) return res.data;
+      // The database part of supabase-js gives the HTTP status next to the error, not in it.
+      if (res.error.status == null && res.status) { try { res.error.status = res.status; } catch (e) { /* read-only */ } }
+      throw res.error;
+    });
+  }
+
+  // Every request to the database goes through here, so each one ends in time.
+  function fetchInTime(url, options) {
+    var stop = new AbortController();
+    var timer = setTimeout(function () { stop.abort(); }, TIMEOUT_MS);
+    return window.fetch(url, Object.assign({}, options, { signal: stop.signal }))
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  // No answer from the database, or an answer that it is broken: nothing the person did.
+  function noAnswer(e) {
+    var code = String((e && e.code) || "");
+    if (/^(PGRST00|53|57P)/.test(code)) return true;            // the database is starting, full or closing
+    if (/^([0-9A-Z]{5}|PGRST\d+)$/.test(code)) return false;    // it did answer: a refusal
+    return !e || !e.status || e.status >= 500;
+  }
+
+  // Is it this device's connection, or the tool? The page's own address answers
+  // as long as the device is online, also when the database is down.
+  function whatIsDown() {
+    if (!navigator.onLine) return Promise.resolve("offline");
+    return window.fetch("config.js", { method: "HEAD", cache: "no-store" })
+      .then(function (res) { return res.ok ? "down" : "offline"; }, function () { return "offline"; });
+  }
+
+  function loadFailed() {
+    return whatIsDown().then(function (what) { live.status = "error"; live.error = what; render(); });
   }
 
   // The API returns at most 1000 rows per request.
@@ -423,10 +508,22 @@
     return db(live.client.rpc("queue_state")).then(function (qs) {
       qs = qs || {};
       live.qs = qs;
+      live.queueAt = Date.now();
       live.closed = { review: new Set(qs.review_closed || []), translate: new Set(qs.translate_closed || []) };
+      live.started = { review: new Set(qs.review_started || []), translate: new Set(qs.translate_started || []) };
       live.promptN = {};
       (qs.prompts || []).forEach(function (p) { live.promptN[p.ref] = p.n; });
     });
+  }
+
+  // Other people go on answering while this page is open, so the home screen
+  // looks again now and then. Without an answer it keeps what it had.
+  function refreshHome() {
+    if (!LIVE || live.queueBusy || Date.now() - (live.queueAt || 0) < 20000) return;
+    live.queueBusy = true;
+    Promise.all([loadQueue(), loadRateList()]).then(function () {
+      if (route().name === "home" && !document.querySelector(".sheet")) render();
+    }, function () {}).then(function () { live.queueBusy = false; });
   }
 
   function loadRateList() {
@@ -504,12 +601,19 @@
     loadScript(CONFIG.supabaseJs).then(function () {
       if (!live.client) {
         live.client = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {
-          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "pap-contrib-auth" }
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "pap-contrib-auth" },
+          global: { fetch: fetchInTime }
         });
-        live.client.auth.onAuthStateChange(function (event) { if (event === "SIGNED_OUT") signedOut(); });
+        live.client.auth.onAuthStateChange(function (event) {
+          if (event !== "SIGNED_OUT") return;
+          var expired = !!live.user && !live.leaving;
+          signedOut();
+          if (expired) toast(t("error.session_body"), "info");
+        });
       }
       return live.client.auth.getSession();
     }).then(function (res) {
+      if (res && res.error && noAnswer(res.error)) throw res.error;   // could not renew the sign-in: not signed out
       var s = res && res.data && res.data.session;
       if (!s) { live.status = "signed_out"; render(); return; }
       live.user = s.user;
@@ -517,26 +621,33 @@
         if (live.status === "needs_profile") session.onb.step = 3;
         render();
       });
-    }).catch(function () {
-      live.status = "error";
-      live.error = navigator.onLine ? "load" : "offline";
-      render();
+    }).catch(function (err) {
+      if (isExpired(err)) { signedOut(); return; }
+      loadFailed();
     });
+  }
+
+  function isExpired(e) {
+    return !!e && (e.status === 401 || /^PGRST30/.test(e.code || "") || /JWT|refresh.token/i.test(e.message || ""));
   }
 
   function signedOut() {
     if (live.status === "signed_out" && !live.user) return;
-    live.user = null; live.qs = null; live.rateList = []; live.credits = null;
+    live.user = null; live.qs = null; live.leaving = false; live.rateList = []; live.credits = null;
     live.closed = { review: new Set(), translate: new Set() }; live.promptN = {};
-    var keep = { ui_lang: state.ui_lang, show_unknown: state.show_unknown };
-    state = Object.assign(blank(), keep);
+    live.started = { review: new Set(), translate: new Set() };
+    var prefs = { ui_lang: state.ui_lang, show_unknown: state.show_unknown };
+    state = Object.assign(blank(), prefs);
     session = freshSession();
     live.status = "signed_out";
     go("onboarding");
   }
 
-  function signOut(btn) {
+  // The button on the Account page. A sign-in that expired goes through
+  // signedOut() alone, so what was typed is still there after signing in again.
+  function signOut(btn, expired) {
     var restore = busy(btn, t("common.loading"));
+    if (!expired) { dropForms(); live.leaving = true; }
     live.client.auth.signOut({ scope: "local" }).then(function () { restore(); signedOut(); }, function () { restore(); signedOut(); });
   }
 
@@ -547,6 +658,18 @@
   // Someone else gave the second answer or rating first, or the board decided.
   function tooLate(e) { return !!e && (e.hint === "full" || e.hint === "decided" || e.code === "23505"); }
 
+  // "Too late" can also mean that my own answer arrived the first time and only
+  // the reply got lost. Then look it up: if it is there, it is saved.
+  function unlessMine(err, table, where) {
+    if (!tooLate(err)) throw err;
+    var q = live.client.from(table).select("id").eq(table === "decisions" ? "board_id" : "person_id", live.user.id);
+    Object.keys(where).forEach(function (k) { q = q.eq(k, where[k]); });
+    return db(q.limit(1)).then(function (rows) {
+      if (!rows || !rows.length) throw err;
+      return "saved_before";
+    });
+  }
+
   function after(result, fn) { return result && typeof result.then === "function" ? result.then(fn) : fn(); }
 
   function saveAnswer(kind, item, body, comment) {
@@ -556,7 +679,10 @@
     }
     return db(live.client.from("answers").insert({ kind: kind, ref: item, body: body, comment: comment }).select().single())
       .then(function (row) { state.answers.push(fromAnswer(row)); live.closed[kind].add(item); },
-            function (err) { if (tooLate(err)) live.closed[kind].add(item); throw err; });
+            function (err) {
+              if (tooLate(err)) live.closed[kind].add(item);
+              return unlessMine(err, "answers", { kind: kind, ref: item });
+            });
   }
 
   function saveTranslation(promptId, text, kept) {
@@ -565,7 +691,8 @@
       return;
     }
     return db(live.client.from("translations").insert({ prompt_ref: promptId, text: text, flags_kept: kept }).select().single())
-      .then(function (row) { state.translations.push(fromTranslation(row)); live.promptN[promptId] = (live.promptN[promptId] || 0) + 1; });
+      .then(function (row) { state.translations.push(fromTranslation(row)); live.promptN[promptId] = (live.promptN[promptId] || 0) + 1; },
+            function (err) { return unlessMine(err, "translations", { prompt_ref: promptId, text: text }); });
   }
 
   // A rating and its corrected version are saved together (rate_sentence):
@@ -586,7 +713,7 @@
         state.ratings.push({ id: id, translation: tr.id, by: state.current, at: now(), verdict: verdict, fix_translation: null, comment: comment });
       }, function (err) {
         if (tooLate(err)) live.rateList = live.rateList.filter(function (x) { return x.id !== tr.id; });
-        throw err;
+        return unlessMine(err, "ratings", { translation_id: tr.id });
       });
   }
 
@@ -601,7 +728,10 @@
     var row = { kind: x.kind, outcome: outcome, value: toDecisionValue(x.kind, values), note: "" };
     if (x.kind === "sentence") row.translation_id = x.item; else row.word_ref = x.item;
     return db(live.client.from("decisions").insert(row).select().single())
-      .then(function (r) { state.decisions.push(fromDecision(r)); });
+      .then(function (r) { state.decisions.push(fromDecision(r)); },
+            function (err) {
+              return unlessMine(err, "decisions", x.kind === "sentence" ? { translation_id: x.item } : { kind: x.kind, word_ref: x.item });
+            });
   }
 
   function undoDecision(d) {
@@ -756,11 +886,11 @@
       body = el("div", { class: "gate", role: "status", "aria-live": "polite" },
         el("span", { class: "spinner big", "aria-hidden": "true" }), el("p", { class: "muted" }, t("common.loading")));
     } else {
-      var kind = live.error === "config" ? "config" : live.error === "offline" ? "offline" : "load";
+      var kind = live.error;   // config, offline or down
       body = el("div", { class: "gate" }, emptyState(kind === "offline" ? "wifioff" : "alert",
-        t(kind === "config" ? "error.config_title" : "error.load_title"),
-        t(kind === "config" ? "error.config" : kind === "offline" ? "offline.load" : "error.load_body"),
-        kind === "config" ? null : [button(t("common.retry"), startLive, "primary")]));
+        t(kind === "config" ? "error.config_title" : kind === "offline" ? "error.load_title" : "error.down_title"),
+        t(kind === "config" ? "error.config" : kind === "offline" ? "offline.load" : "error.down_load"),
+        [kind === "config" ? null : button(t("common.retry"), startLive, "primary"), contactLine()]));
     }
     document.getElementById("app").replaceChildren(el("div", { class: "onb-col" }, el("main", { id: "main" }, body)));
     var b = document.querySelector(".gate .btn");
@@ -771,8 +901,22 @@
     return el("div", { class: "banners" },
       storageBlocked ? el("p", { class: "banner offline", role: "alert" }, icon("alert"), el("span", null, t(LIVE ? "error.storage_live" : "error.storage"))) : null,
       !navigator.onLine ? el("p", { class: "banner offline", role: "status" }, icon("wifioff"), el("span", null, t(LIVE ? "offline.banner_live" : "offline.banner"))) : null,
+      LIVE && me() && live.qs && live.qs.disabled ? el("p", { class: "banner offline", role: "status" }, icon("alert"), el("span", null, t("account.disabled"))) : null,
       LIVE ? null : el("p", { class: "banner proto" }, icon("info"), el("span", null, t("banner.prototype"))),
       state.ui_lang === "pap" ? el("p", { class: "banner draft" }, icon("globe"), el("span", null, t("lang.pap_note"))) : null);
+  }
+
+  // The connection changed: redraw the banners only, never the screen someone is writing on.
+  function refreshBanners() {
+    var old = document.querySelector(".banners");
+    if (old) old.replaceWith(banners());
+  }
+
+  // Shown only when the project has a public address (CONFIG.contact, from the
+  // repository variable CONTACT_EMAIL).
+  function contactLine() {
+    if (!CONFIG.contact) return null;
+    return el("p", { class: "muted small" }, t("contact.line") + " ", el("a", { href: "mailto:" + CONFIG.contact }, CONFIG.contact));
   }
 
   function navItems() {
@@ -841,8 +985,14 @@
 
   // Bottom feedback sheet, as in the Duolingo lesson flow. It slides up on the
   // iOS drawer curve and leaves faster than it came (Emil Kowalski).
+  // The page behind it is inert: Tab stays in the sheet, and focus goes back
+  // to where it was when the sheet closes.
+  var sheetOpener = null;
+
   function showSheet(opts) {
     closeSheet(true);
+    sheetOpener = document.activeElement;
+    document.getElementById("app").inert = true;
     var scrim = el("div", { class: "scrim", onclick: opts.dismissable ? closeSheet : null });
     var sheet = el("section", { class: "sheet " + (opts.tone || "ok"), role: "dialog", "aria-modal": "true", "aria-labelledby": "sheet-title" },
       el("div", { class: "sheet-inner" },
@@ -856,9 +1006,18 @@
     });
     var b = sheet.querySelector(".btn.primary") || sheet.querySelector(".btn");
     if (b) b.focus({ preventScroll: true });
+    // Escape does what a tap outside does. A sheet that must be answered, such as
+    // "Saved", goes on with its one button; closing it would show the old form again.
+    sheet.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      if (opts.dismissable) closeSheet(); else if (b && !b.disabled) b.click();
+    });
   }
 
   function closeSheet(immediate) {
+    document.getElementById("app").inert = false;
+    if (sheetOpener && sheetOpener.isConnected && document.querySelector(".sheet")) sheetOpener.focus({ preventScroll: true });
+    sheetOpener = null;
     document.querySelectorAll(".sheet, .scrim").forEach(function (n) {
       if (immediate === true || n.getAttribute("data-open") !== "true") { n.remove(); return; }
       n.setAttribute("data-open", "false");
@@ -918,11 +1077,12 @@
   // Live: commit() is the database write itself; then everything reloads.
   function persist(btn, commit, onDone, retry, label) {
     var restore = busy(btn, label);
-    var work = LIVE ? Promise.resolve().then(commit).then(refreshAfterWrite)
-                    : api().then(function () { commit(); save(); });
+    var work = LIVE ? null : api().then(function () { commit(); save(); });
+    var before = false;
+    if (LIVE) work = Promise.resolve().then(commit).then(function (res) { before = res === "saved_before"; return refreshAfterWrite(); });
     work.then(function () {
       restore();
-      onDone();
+      onDone(before);
     }, function (err) {
       restore();
       failSheet(err, retry);
@@ -936,13 +1096,18 @@
       showSheet({ tone: "warn", icon: "info", title: t("error.quicker_title"), body: el("p", null, t("error.quicker_body")),
         actions: [button(t("common.continue"), function (ev) {
           var restore = busy(ev.currentTarget, t("common.loading"));
-          refreshAfterWrite().then(function () { restore(); closeSheet(); session.stayOn = null; render(); });
+          refreshAfterWrite().then(function () { restore(); closeSheet(); session.stayOn = null; session.current = {}; render(); });
         }, "primary block")] });
       return;
     }
-    if (LIVE && (e.status === 401 || /^PGRST30/.test(e.code || "") || /JWT/i.test(e.message || ""))) {
+    if (LIVE && isExpired(e)) {
       showSheet({ tone: "bad", icon: "user", title: t("error.session_title"), body: el("p", null, t("error.session_body")),
-        actions: [button(t("onb.email_title"), function (ev) { closeSheet(true); signOut(ev.currentTarget); }, "primary block")] });
+        actions: [button(t("onb.email_title"), function (ev) { closeSheet(true); signOut(ev.currentTarget, true); }, "primary block")] });
+      return;
+    }
+    if (LIVE && e.hint === "daily_limit") {
+      showSheet({ tone: "warn", icon: "info", title: t("error.limit_title"), dismissable: true, body: el("p", null, t("error.limit_body")),
+        actions: [button(t("common.close"), closeSheet, "primary block")] });
       return;
     }
     if (LIVE && e.code === "42501") {
@@ -950,13 +1115,14 @@
         actions: [button(t("common.close"), closeSheet, "primary block")] });
       return;
     }
-    errorSheet(retry);
+    if (LIVE && noAnswer(e)) { whatIsDown().then(function (what) { errorSheet(retry, what === "down" ? "error.down_save" : "error.save_body"); }); return; }
+    errorSheet(retry, LIVE ? "error.save_refused" : "error.save_body");
   }
 
-  function errorSheet(retry) {
+  function errorSheet(retry, body) {
     showSheet({
       tone: "bad", icon: "alert", title: t("error.save_title"), dismissable: true,
-      body: el("p", null, t("error.save_body")),
+      body: [el("p", null, t(body)), body === "error.save_body" ? null : contactLine()],
       actions: [button(t("common.retry"), function () { closeSheet(true); retry(); }, "primary block"),
                 button(t("common.cancel"), closeSheet, "block")]
     });
@@ -1075,6 +1241,16 @@
     return db(live.client.auth.signInWithOtp({ email: email, options: { shouldCreateUser: true } }));
   }
 
+  // Why no code was sent. Only a refused address is the person's to correct.
+  function codeError(err) {
+    var e = err || {};
+    // Supabase answers 429 both to a second code within a minute ("... after 41
+    // seconds") and when the whole project has sent its emails for this hour.
+    if (e.status === 429) return Promise.resolve(/seconds/i.test(e.message || "") ? "error.code_wait" : "error.code_hour");
+    if (LIVE && !(e.status >= 400 && e.status < 500)) return whatIsDown().then(function (what) { return what === "down" ? "error.down_code" : "offline.load"; });
+    return Promise.resolve("error.send_code");
+  }
+
   function onbEmail(o, adding) {
     var input = el("input", { type: "email", id: "onb-email", autocomplete: "email", inputmode: "email", value: o.email, "data-autofocus": true,
                               placeholder: "name@example.com", spellcheck: "false", autocapitalize: "off" });
@@ -1084,7 +1260,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { fieldError(input, t("onb.email_need")); return; }
       var restore = busy(sendBtn, t("common.sending"));
       sendCode(v).then(function () { o.email = v; o.sentAt = Date.now(); o.step = 2; render(); },
-                       function (err) { restore(); fieldError(input, t(err && err.status === 429 ? "error.code_wait" : "error.send_code")); });
+                       function (err) { codeError(err).then(function (msg) { restore(); fieldError(input, t(msg)); }); });
     }
     input.addEventListener("keydown", function (e) { if (e.key === "Enter") next(); });
     return onbFrame(o, el("div", { class: "stack" },
@@ -1102,14 +1278,18 @@
     var okBtn = button(t("common.continue"), next, "primary block");
     for (var i = 0; i < 6; i++) {
       (function (i) {
-        var b = el("input", { type: "text", inputmode: "numeric", autocomplete: i === 0 ? "one-time-code" : "off", maxlength: "1", class: "code-box",
+        var b = el("input", { type: "text", inputmode: "numeric", autocomplete: i === 0 ? "one-time-code" : "off", class: "code-box",
                               "aria-label": "Digit " + (i + 1), "data-autofocus": i === 0 ? true : null });
+        // The phone's keyboard can put the whole code into one box: spread it over the rest.
         b.addEventListener("input", function () {
-          b.value = b.value.replace(/\D/g, "").slice(0, 1);
+          var d = b.value.replace(/\D/g, "").slice(0, 6 - i);
+          b.value = "";
+          d.split("").forEach(function (c, k) { boxes[i + k].value = c; });
           row.removeAttribute("aria-invalid");
-          if (b.value && boxes[i + 1]) boxes[i + 1].focus();
+          if (d) (boxes[i + d.length] || boxes[5]).focus();
           if (boxes.every(function (x) { return x.value; })) next();
         });
+        b.addEventListener("focus", function () { b.select(); });
         b.addEventListener("keydown", function (e) { if (e.key === "Backspace" && !b.value && boxes[i - 1]) boxes[i - 1].focus(); });
         b.addEventListener("paste", function (e) {
           var d = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6);
@@ -1147,15 +1327,18 @@
       }).then(function () {
         if (live.status === "ready") {
           session.onb = { step: 0, email: "", profile: null };
-          go("home");
-          toast(t("toast.welcome_back"));
+          var back = unfinishedTask();
+          go(back || "home");
+          toast(t(back ? "toast.still_here" : "toast.welcome_back"));
         } else { o.step = 3; render(); }
       }).catch(function (err) {
-        if (verified) { live.status = "error"; live.error = navigator.onLine ? "load" : "offline"; render(); return; }
-        checking = false; restore();
-        row.setAttribute("aria-invalid", "true");
+        if (verified) { loadFailed(); return; }
         var wrong = err && (err.status === 400 || err.status === 401 || err.status === 403 || /expired|invalid|otp/i.test(err.message || ""));
-        fieldError(boxes[5], t(wrong ? "error.code_wrong" : err && err.status === 429 ? "error.code_wait" : "error.save_body"));
+        (wrong ? Promise.resolve("error.code_wrong") : codeError(err)).then(function (msg) {
+          checking = false; restore();
+          if (wrong) row.setAttribute("aria-invalid", "true");
+          fieldError(boxes[5], t(msg));
+        });
       });
     }
 
@@ -1165,7 +1348,7 @@
       resend = button(t("onb.resend"), function () {
         var restore = busy(resend, t("common.sending"));
         sendCode(o.email).then(function () { o.sentAt = Date.now(); restore(); tick(); toast(t("onb.code_sent", { email: o.email }), "info"); },
-                               function (err) { restore(); tick(); toast(t(err && err.status === 429 ? "error.code_wait" : "error.send_code"), "bad"); });
+                               function (err) { codeError(err).then(function (msg) { restore(); tick(); toast(t(msg), "bad"); }); });
       }, "text-btn");
       var tick = function (first) {
         if (first !== true && !resend.isConnected) return;
@@ -1250,7 +1433,7 @@
         state.current = id;
       }, function () {
         session.onb = { step: 0, email: "", profile: null };
-        if (LIVE && live.status !== "ready") { live.status = "error"; live.error = navigator.onLine ? "load" : "offline"; render(); return; }
+        if (LIVE && live.status !== "ready") { loadFailed(); return; }
         go("home");
         toast(t("toast.welcome"));
       }, finish);
@@ -1260,7 +1443,7 @@
       el("p", { class: "muted" }, t("consent.intro")),
       cards,
       el("label", { class: "switch-row" }, credit, el("span", { class: "switch", "aria-hidden": "true" }), el("span", null, t("consent.credit"))),
-      el("p", { class: "muted small" }, t(LIVE ? "consent.privacy_live" : "consent.privacy"))),
+      el("p", { class: "muted small" }, t(LIVE ? "consent.privacy_live" : "consent.privacy")), contactLine()),
       [finishBtn], true);
   }
 
@@ -1277,6 +1460,7 @@
 
   function viewHome() {
     var p = me();
+    refreshHome();
     var dates = myDates();
     var todayN = dates.filter(function (d) { return d === today(); }).length;
     var weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 6);
@@ -1367,19 +1551,20 @@
   }
 
   // Big choice buttons: radio inputs styled as buttons.
-  function choiceGroup(name, options, onchange) {
+  function choiceGroup(name, options, onchange, chosen) {
     return el("div", { class: "choices-big", role: "radiogroup" }, options.map(function (o) {
       return el("label", { class: "choice-big " + o.value },
-        el("input", { type: "radio", name: name, value: o.value, class: "sr-only", onchange: onchange }),
+        el("input", { type: "radio", name: name, value: o.value, class: "sr-only", checked: o.value === chosen, onchange: onchange }),
         el("span", { class: "face" }, icon(o.icon), el("span", null, o.label)));
     }));
   }
 
   function viewReview() {
     var queue = reviewQueue().filter(function (w) { return !session.skipped.review.has(w.id); });
-    if (!queue.length) return doneScreen("review", t("nav.review"), "book");
-    var w = queue[0];
-    var verdicts = {};
+    var w = pick("review", queue);
+    if (!w) return doneScreen("review", t("nav.review"), "book");
+    var was = typed("review", w.id) || { verdicts: {}, fixes: {}, comment: "" };
+    var verdicts = Object.assign({}, was.verdicts);
     var fixes = {};
     var saveBtn = button(t("common.save"), submit, "primary block", { disabled: true });
     var hint = el("p", { class: "action-hint muted small" }, t("review.need_all"));
@@ -1387,9 +1572,14 @@
       var complete = LANGS.every(function (l) { return verdicts[l] && (verdicts[l] !== "wrong" || normGloss(fixes[l].value)); });
       saveBtn.disabled = !complete;
       hint.hidden = complete;
+      var form = { verdicts: verdicts, fixes: {}, comment: comment.value };
+      LANGS.forEach(function (l) { form.fixes[l] = fixes[l].value; });
+      keep("review", w.id, Object.keys(verdicts).length || comment.value ? form : null);
     }
+    var comment = el("textarea", { rows: 2, class: "comment", maxlength: "1000", "aria-label": t("common.comment"), placeholder: t("common.comment"),
+                                   value: was.comment, oninput: update });
     var rows = LANGS.map(function (lang) {
-      var fix = el("input", { type: "text", class: "fix", lang: lang, hidden: true, oninput: update,
+      var fix = el("input", { type: "text", class: "fix", lang: lang, maxlength: "300", hidden: verdicts[lang] !== "wrong", oninput: update, value: was.fixes[lang] || "",
                               "aria-label": t("review.fix", { lang: langName(lang) }), placeholder: t("review.fix", { lang: langName(lang) }) });
       fixes[lang] = fix;
       return el("fieldset", { class: "lang-block" },
@@ -1404,18 +1594,19 @@
           fix.hidden = e.target.value !== "wrong";
           if (!fix.hidden) fix.focus();
           update();
-        }),
+        }, verdicts[lang]),
         fix);
     });
-    var comment = el("textarea", { rows: 2, class: "comment", "aria-label": t("common.comment"), placeholder: t("common.comment") });
+    update();
 
     function submit() {
       var out = {};
       LANGS.forEach(function (l) { out[l] = { verdict: verdicts[l], fix: verdicts[l] === "wrong" ? normGloss(fixes[l].value) : "" }; });
       persist(saveBtn, function () {
         return saveAnswer("review", w.id, { verdicts: out }, Checker.normalise(comment.value));
-      }, function () {
-        savedSheet(el("p", null, wordFeedback("review", w.id)), render);
+      }, function (before) {
+        keep("review", w.id, null);
+        savedSheet(el("p", null, before ? t("feedback.saved_before") : wordFeedback("review", w.id)), render);
       }, submit);
     }
 
@@ -1443,25 +1634,31 @@
 
   function viewTranslate() {
     var queue = translateQueue().filter(function (w) { return !session.skipped.translate.has(w.id); });
-    if (!queue.length) return doneScreen("translate", t("nav.translate"), "languages");
-    var w = queue[0];
+    var w = pick("translate", queue);
+    if (!w) return doneScreen("translate", t("nav.translate"), "languages");
+    var was = typed("translate", w.id) || { values: {}, unknown: false, comment: "" };
     var inputs = {};
     var saveBtn = button(t("common.save"), submit, "primary block", { disabled: true });
-    var unknown = el("input", { type: "checkbox", id: "tr-unknown", onchange: update });
+    var unknown = el("input", { type: "checkbox", id: "tr-unknown", checked: was.unknown, onchange: update });
     function update() {
       var any = LANGS.some(function (l) { return normGloss(inputs[l].value); });
       saveBtn.disabled = !(any || unknown.checked);
       LANGS.forEach(function (l) { inputs[l].disabled = unknown.checked; });
+      var form = { values: {}, unknown: unknown.checked, comment: comment.value };
+      LANGS.forEach(function (l) { form.values[l] = inputs[l].value; });
+      keep("translate", w.id, any || unknown.checked || comment.value ? form : null);
     }
+    var comment = el("textarea", { rows: 2, class: "comment", maxlength: "1000", "aria-label": t("common.comment"), placeholder: t("common.comment"),
+                                   value: was.comment, oninput: update });
     var rows = LANGS.map(function (lang) {
       var hint = el("p", { class: "hint", "aria-live": "polite" });
-      var inp = el("input", { type: "text", lang: lang, id: "tr-" + lang, autocomplete: "off",
+      var inp = el("input", { type: "text", lang: lang, id: "tr-" + lang, maxlength: "300", autocomplete: "off", value: was.values[lang] || "",
         oninput: function () { hint.textContent = glossHints(lang, inp.value, w).join(" "); update(); } });
       inputs[lang] = inp;
       return el("div", { class: "field lang-input" },
         el("label", { for: "tr-" + lang }, el("span", { class: "lang-code" }, lang.toUpperCase()), langName(lang)), inp, hint);
     });
-    var comment = el("textarea", { rows: 2, class: "comment", "aria-label": t("common.comment"), placeholder: t("common.comment") });
+    update();
 
     function submit() {
       var vals = {};
@@ -1469,8 +1666,9 @@
       persist(saveBtn, function () {
         return saveAnswer("translate", w.id, { values: unknown.checked ? { en: "", nl: "", es: "" } : vals, unknown: unknown.checked },
                           Checker.normalise(comment.value));
-      }, function () {
-        savedSheet(el("p", null, wordFeedback("translate", w.id)), render);
+      }, function (before) {
+        keep("translate", w.id, null);
+        savedSheet(el("p", null, before ? t("feedback.saved_before") : wordFeedback("translate", w.id)), render);
       }, submit);
     }
 
@@ -1603,20 +1801,19 @@
     if (session.stayOn) p = promptById(session.stayOn);
     if (!p) {
       session.stayOn = null;
-      var queue = sentenceQueue().filter(function (x) { return !session.skipped.sentences.has(x.id); });
-      if (!queue.length) return doneScreen("sentences", t("nav.sentences"), "chat");
-      p = queue[0];
+      p = pick("sentences", sentenceQueue());
+      if (!p) return doneScreen("sentences", t("nav.sentences"), "chat");
     }
     var mine = translationsOf(p.id).filter(function (tr) { return tr.by === state.current; });
     var others = LIVE ? Math.max(0, sentencesFor(p.id) - mine.length) :
       new Set(translationsOf(p.id).filter(function (tr) { return tr.by !== state.current; }).map(function (tr) { return tr.by; })).size;
-    var ta = el("textarea", { id: "pap-text", rows: 3, lang: "pap", spellcheck: "false", autocapitalize: "sentences",
-                              autocomplete: "off", "aria-describedby": "no-draft", value: session.draft[p.id] || "", "data-autofocus": true,
+    var ta = el("textarea", { id: "pap-text", rows: 3, lang: "pap", maxlength: "400", spellcheck: "false", autocapitalize: "sentences",
+                              autocomplete: "off", "aria-describedby": "no-draft", value: (typed("sentences", p.id) || {}).text || "", "data-autofocus": true,
                               placeholder: t("sent.placeholder") });
     var saveBtn = button(t("common.check"), function () { checkThenSave(ta, function (text, kept) { store(text, kept, false, saveBtn); }); }, "primary block", { disabled: !ta.value.trim() });
     var anotherBtn = button(t("sent.another_short"), function () { checkThenSave(ta, function (text, kept) { store(text, kept, true, anotherBtn); }); }, "block", { disabled: !ta.value.trim() });
     ta.addEventListener("input", function () {
-      session.draft[p.id] = ta.value;
+      keep("sentences", p.id, ta.value.trim() ? { text: ta.value } : null);
       saveBtn.disabled = anotherBtn.disabled = !ta.value.trim();
     });
     var panel = checkerPanel(ta);
@@ -1624,12 +1821,13 @@
 
     function store(text, kept, stay, btn) {
       persist(btn, function () {
-        return after(saveTranslation(p.id, text, kept), function () {
-          delete session.draft[p.id];
+        return after(saveTranslation(p.id, text, kept), function (res) {
+          keep("sentences", p.id, null);
           session.stayOn = stay ? p.id : null;
+          return res;
         });
-      }, function () {
-        savedSheet([el("p", null, t("feedback.sentence")),
+      }, function (before) {
+        savedSheet([el("p", null, t(before ? "feedback.saved_before" : "feedback.sentence")),
                     kept.length ? el("p", { class: "muted small" }, t("sent.kept", { n: kept.length })) : null], render);
       }, function () { store(text, kept, stay, btn); });
     }
@@ -1652,8 +1850,9 @@
 
   function viewRate() {
     var queue = rateQueue().filter(function (tr) { return !session.skipped.rate.has(tr.id); });
+    var tr = pick("rate", queue, 1);   // the database already gives them in random order
     var ratedByMe = state.ratings.filter(function (r) { return r.by === state.current; }).length;
-    if (!queue.length) {
+    if (!tr) {
       var anyOthers = LIVE ? rateCount() > 0 : state.translations.some(function (tr) { return tr.by !== state.current; });
       if (!anyOthers && !ratedByMe) {
         return taskFrame({ title: t("nav.rate"), icon: "star", done: 0, total: 0,
@@ -1662,26 +1861,32 @@
       }
       return doneScreen("rate", t("nav.rate"), "star");
     }
-    var tr = queue[0];
     var p = promptById(tr.prompt) || { id: tr.prompt, lang: "en", text: tr.prompt, origin: "" };
-    var verdict = null;
-    var fixTa = el("textarea", { rows: 3, lang: "pap", spellcheck: "false", "aria-label": t("rate.fix_box"), value: tr.text });
+    var was = typed("rate", tr.id) || { verdict: null, fix: tr.text, comment: "" };
+    var verdict = was.verdict;
+    var fixTa = el("textarea", { rows: 3, lang: "pap", maxlength: "400", spellcheck: "false", "aria-label": t("rate.fix_box"), value: was.fix });
     var fixPanel = checkerPanel(fixTa);
-    var fixBox = el("div", { class: "stack", hidden: true }, el("label", { class: "label-strong" }, t("rate.fix_box")), fixTa, fixPanel.node);
+    var fixBox = el("div", { class: "stack", hidden: verdict !== "fix" }, el("label", { class: "label-strong" }, t("rate.fix_box")), fixTa, fixPanel.node);
     var saveBtn = button(t("common.save"), submit, "primary block", { disabled: true });
     function update() {
       saveBtn.disabled = !verdict || (verdict === "fix" && (!Checker.normalise(fixTa.value) || Checker.normalise(fixTa.value) === tr.text));
+      keep("rate", tr.id, verdict || comment.value ? { verdict: verdict, fix: fixTa.value, comment: comment.value } : null);
     }
     fixTa.addEventListener("input", update);
     var seg = choiceGroup("rate", [{ value: "good", icon: "check", label: t("rate.good") }, { value: "fix", icon: "pen", label: t("rate.fix") }],
-      function (e) { verdict = e.target.value; fixBox.hidden = verdict !== "fix"; if (!fixBox.hidden) fixTa.focus(); update(); });
-    var comment = el("textarea", { rows: 2, class: "comment", "aria-label": t("common.comment"), placeholder: t("common.comment") });
+      function (e) { verdict = e.target.value; fixBox.hidden = verdict !== "fix"; if (!fixBox.hidden) fixTa.focus(); update(); }, verdict);
+    var comment = el("textarea", { rows: 2, class: "comment", maxlength: "1000", "aria-label": t("common.comment"), placeholder: t("common.comment"),
+                                   value: was.comment, oninput: update });
+    update();
     var flags = Checker.check(tr.text, P, { unknownWords: false });
 
     function finish(fixText, kept) {
       persist(saveBtn, function () {
         return saveRating(tr, verdict, fixText, kept, Checker.normalise(comment.value));
-      }, function () { savedSheet(el("p", null, t("feedback.rated")), render); },
+      }, function (before) {
+        keep("rate", tr.id, null);
+        savedSheet(el("p", null, t(before ? "feedback.saved_before" : "feedback.rated")), render);
+      },
       function () { finish(fixText, kept); });
     }
     function submit() {
@@ -1707,9 +1912,20 @@
 
   // ------------------------------------------------------------------ board
 
-  // Words with two answers, and sentences with at least one rating. Built from
+  // Words with their answers, and sentences with at least one rating. Built from
   // the answers, not the word list, so it stays quick with thousands of words.
+  // Live, the database says which undecided items are ready and which this
+  // person may decide (queue_state().board_items, from migration 002 on).
   function boardItems() {
+    var may = LIVE && live.qs && Array.isArray(live.qs.board_items) ? {} : null;
+    if (may) live.qs.board_items.forEach(function (x) { may[x.kind + ":" + x.item] = x.can === true; });
+    return allBoardItems().filter(function (x) {
+      x.can = !involved(x) && (!may || may[itemKey(x)] === true);
+      return decisionFor(x.kind, x.item) || (may ? itemKey(x) in may : x.kind === "sentence" || x.answers.length >= 2);
+    });
+  }
+
+  function allBoardItems() {
     var groups = {}, keys = [];
     state.answers.forEach(function (a) {
       var k = a.kind + ":" + a.item;
@@ -1719,7 +1935,7 @@
     var words = [];
     keys.forEach(function (k) {
       var a = groups[k], w = wordById(a[0].item);
-      if (a.length >= 2 && w) words.push({ kind: a[0].kind, item: a[0].item, word: w, answers: a });
+      if (w) words.push({ kind: a[0].kind, item: a[0].item, word: w, answers: a });
     });
     words.sort(function (x, y) { return (x.kind === "review" ? 0 : 1) - (y.kind === "review" ? 0 : 1); });
     var rated = new Set(state.ratings.map(function (r) { return r.translation; }));
@@ -1728,7 +1944,6 @@
   }
 
   function boardCount() {
-    if (LIVE) return (live.qs && live.qs.board_open) || 0;
     return boardItems().filter(function (x) { return !decisionFor(x.kind, x.item); }).length;
   }
 
@@ -1892,7 +2107,7 @@
     var comments = x.answers.filter(function (a) { return a.comment; });
     if (comments.length) card.appendChild(el("ul", { class: "comments" }, comments.map(function (a) { return el("li", null, person(a.by).name + ": " + a.comment); })));
     if (done) { card.appendChild(decidedNote(done, x)); return card; }
-    if (involved(x)) { card.appendChild(el("p", { class: "note" }, icon("info"), el("span", null, t("board.own")))); return card; }
+    if (!x.can) { card.appendChild(el("p", { class: "note" }, icon("info"), el("span", null, t("board.own")))); return card; }
     card.appendChild(el("div", { class: "stack" },
       el("p", { class: "muted small" }, t("board.choose_each")),
       LANGS.map(function (lang) { return el("fieldset", { class: "field" }, el("legend", null, langName(lang)), choosers[lang].node); })));
@@ -1900,6 +2115,7 @@
       var values = {}, missing = false;
       LANGS.forEach(function (l) { values[l] = choosers[l].value(card); if (!values[l]) missing = true; });
       if (missing) return t("board.need_each");
+      if (LANGS.every(function (l) { return !values[l].value; })) return t("board.need_one");
       decide(x, "reviewed", values, btn);
       return null;
     }, t("board.decide")));
@@ -1932,7 +2148,7 @@
           r.verdict === "good" ? el("span", { class: "badge ok" }, t("rate.good")) : el("span", { class: "badge bad" }, t("rate.fix")));
       })));
     if (done) { card.appendChild(decidedNote(done, x)); return card; }
-    if (involved(x)) { card.appendChild(el("p", { class: "note" }, icon("info"), el("span", null, t("board.own")))); return card; }
+    if (!x.can) { card.appendChild(el("p", { class: "note" }, icon("info"), el("span", null, t("board.own")))); return card; }
     card.appendChild(el("fieldset", { class: "field" }, el("legend", null, t("board.choose_sentence")), ch.node));
     card.appendChild(decisionFooter(x, function (btn) {
       var v = ch.value(card);
@@ -2175,6 +2391,15 @@
         credit.checked = !want; credit.disabled = false; toast(t("error.save_title"), "bad");
       });
     } });
+    var name = el("input", { type: "text", id: "acc-name", autocomplete: "name", value: p.name, maxlength: "120" });
+    var nameBtn = button(t("common.save"), function () {
+      var want = Checker.normalise(name.value);
+      if (!want) { fieldError(name, t("onb.name_need")); return; }
+      var restore = busy(nameBtn);
+      db(live.client.from("profiles").update({ credit_name: want }).eq("id", p.id)).then(function () {
+        p.name = want; live.credits = null; render(); toast(t("toast.saved"));
+      }, function (err) { restore(); failSheet(err, function () { nameBtn.click(); }); });
+    });
     return el("div", { class: "stack-lg" },
       el("section", { class: "card profile" },
         avatar(p),
@@ -2185,6 +2410,8 @@
       preferencesCard(),
       el("section", { class: "card stack" },
         el("h2", null, t("nav.credits")),
+        el("div", { class: "field" }, el("label", { for: "acc-name" }, t("consent.name")),
+          el("div", { class: "inline-save" }, name, nameBtn)),
         el("label", { class: "switch-row" }, credit, el("span", { class: "switch", "aria-hidden": "true" }), el("span", null, t("consent.credit")))),
       el("section", { class: "card stack" },
         el("h2", null, t("account.data_title")),
@@ -2206,7 +2433,7 @@
             CHECKS.variants.length + " Curaçao-Aruba pairs and the AB 2018 word list.")),
         el("p", null, "Data built from repository commit " + (SAMPLE.built_from_commit || "?") + ". ",
           el("a", { href: CONFIG.repo + "/blob/main/tools/contribute/DESIGN.md", target: "_blank", rel: "noopener" }, "How the tool works"), " · ",
-          el("a", { href: CONFIG.repo, target: "_blank", rel: "noopener" }, "The dataset on GitHub"))),
+          el("a", { href: CONFIG.repo, target: "_blank", rel: "noopener" }, "The dataset on GitHub")), contactLine()),
       el("section", { class: "card" },
         button([icon("close"), t("account.sign_out")], function (ev) { signOut(ev.currentTarget); }, "block")));
   }
@@ -2282,11 +2509,8 @@
   window.addEventListener("hashchange", function () { closeSheet(); render(); });
   window.addEventListener("online", function () {
     if (LIVE && live.status === "error" && live.error === "offline") { startLive(); return; }
-    render(); toast(t("toast.online"));
+    refreshBanners(); toast(t("toast.online"));
   });
-  window.addEventListener("offline", function () { render(); toast(t(LIVE ? "offline.banner_live" : "offline.banner"), "bad"); });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && document.querySelector(".sheet")) closeSheet();
-  });
+  window.addEventListener("offline", function () { refreshBanners(); toast(t(LIVE ? "offline.banner_live" : "offline.banner"), "bad"); });
   if (LIVE) startLive(); else render();
 })();

@@ -9,6 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - The **Contribution database check** workflow and `tools/contribute/supabase/check_database_up.mjs`: on Mondays, Wednesdays and Fridays they check that the contribution tool's sign-in service answers and a table can be read, and the run fails if not. The database was found paused on 5 November 2026, and was restored the same day; the website had kept loading, so nothing showed the problem. `tools/contribute/supabase/README.md` says what to do when it happens.
+- The contribution tool's website, ready for the first teachers:
+  - what someone types is kept until it is saved, through a lost connection, a reload, a failed save and a sign-in that expired. Going offline for a moment used to erase it;
+  - when the database is down, the tool says so. It used to say the person's email address was wrong;
+  - an answer whose reply got lost is recognised as saved, instead of "Someone else was first" or a second copy;
+  - people start at different places in the list, and a word that waits for its second answer comes first;
+  - people can change their name, and the consent text says that a licence cannot be taken back and that a CC0 sentence may be used without naming its author;
+  - a first round of 150 words to check and 50 to translate, next to the 300 sentences, so the work has an end;
+  - an optional public contact address (repository variable `CONTACT_EMAIL`).
+- The **Contribution tool tests** workflow: three teachers and a board member use the tool in a real browser with the real access rules, from sign-in to a weekly sync that passes the gauntlet.
 - `tools/contribute/supabase/002_pilot.sql`: the contribution tool's database, ready for the teacher pilot. It must be run once in the Supabase SQL Editor, after `001`.
   - Handles are numbers (`contributor-12`). They used to be made from the person's name, also for people who asked not to be named.
   - "I don't know this word" and three times "Not sure" no longer use up one of a word's two answers; after five answers of any kind the word goes to the board.
