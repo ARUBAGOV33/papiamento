@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- 19 new grammar rules with a machine check, and three rules that catch more: 68 machine rules instead of 49. They come from 29 sentences with mistakes sent in [issue 43](https://github.com/ARUBAGOV33/papiamento/issues/43). Each rule cites the printed page. In the text of the five official books (76,000 words) they flag one place: *akinannan*, which the book itself calls incorrect.
+- `eval/checker/sentences.tsv`: test sentences for the checker, each with one mistake and its correction, and `tools/eval_checker.mjs`, which reports what is caught, what is missed and every false alarm. The first 29 are drafts, sent by the same contributor and written with the help of an AI model. The rules were written from them, so they show that nothing broke, not how good the checker is.
 - The **Contribution database check** workflow and `tools/contribute/supabase/check_database_up.mjs`: on Mondays, Wednesdays and Fridays they check that the contribution tool's sign-in service answers and a table can be read, and the run fails if not. The database was found paused on 5 November 2026, and was restored the same day; the website had kept loading, so nothing showed the problem. `tools/contribute/supabase/README.md` says what to do when it happens.
 - The contribution tool's website, ready for the first teachers:
   - what someone types is kept until it is saved, through a lost connection, a reload, a failed save and a sign-in that expired. Going offline for a moment used to erase it;

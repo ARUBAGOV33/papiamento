@@ -54,7 +54,7 @@ Rules describe spelling, word forms, sentence structure, prepositions, word choi
 The writing auditor is coming soon. It will check Aruban Papiamento text against the rules in `rules/`. Test cases tell it what it must catch and what it must leave alone.
 
 - **Form:** [Report an auditor mistake or add a test case](https://github.com/ARUBAGOV33/papiamento/issues/new?template=auditor-mistake.yml). You can use it now, before the auditor is available: give a text with a mistake it should catch, or a correct text it should leave alone.
-- **Browser:** test sets live in `eval/`. Their file format is still being set up. Until it is published in [`eval/README.md`](eval/README.md), please use the form.
+- **Browser:** sentences with a mistake live in [`eval/checker/sentences.tsv`](eval/checker/sentences.tsv). [`eval/README.md`](eval/README.md) explains the columns.
 
 A test case counts only after a review-board member has checked the expected answer. Do not put names, addresses or other personal details in test texts. Test texts are published.
 
