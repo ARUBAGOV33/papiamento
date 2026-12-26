@@ -18,8 +18,7 @@
 --     a sentence with a rating.
 --   * Limits per person per day, and an account can be switched off.
 --   * The same sentence cannot be saved twice by the same person.
---   * queue_state() also says which words already have one answer, so the site
---     can finish those first.
+--   * queue_state() also lists the items the board may decide.
 --   * Functions added later cannot be run by visitors unless we say so.
 
 begin;
@@ -299,15 +298,10 @@ language sql stable security definer set search_path = public as $$
     from public.answers group by kind, ref),
   closed as (
     select kind, ref from w where is_full or mine
-    union select kind, word_ref from public.decisions where word_ref is not null),
-  started as (
-    select kind, ref from w where not is_full and not mine
-    except select kind, word_ref from public.decisions where word_ref is not null)
+    union select kind, word_ref from public.decisions where word_ref is not null)
   select case when auth.uid() is null then null else jsonb_build_object(
     'review_closed',     coalesce((select jsonb_agg(ref order by ref) from closed where kind = 'review'), '[]'::jsonb),
     'translate_closed',  coalesce((select jsonb_agg(ref order by ref) from closed where kind = 'translate'), '[]'::jsonb),
-    'review_started',    coalesce((select jsonb_agg(ref order by ref) from started where kind = 'review'), '[]'::jsonb),
-    'translate_started', coalesce((select jsonb_agg(ref order by ref) from started where kind = 'translate'), '[]'::jsonb),
     'prompts', coalesce((
       select jsonb_agg(jsonb_build_object('ref', p.prompt_ref, 'n', p.n, 'mine', p.mine, 'rated', p.rated) order by p.prompt_ref)
       from (

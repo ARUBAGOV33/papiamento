@@ -136,9 +136,6 @@ begin
   if (public.queue_state() -> 'review_closed') @> '["pap-000001"]' then
     raise exception 'FAIL: pap-000001 is closed for B after one answer';
   end if;
-  if not ((public.queue_state() -> 'review_started') @> '["pap-000001"]') then
-    raise exception 'FAIL: pap-000001 is not offered to B as started';
-  end if;
   insert into public.answers (kind, ref, body) values ('review', 'pap-000001', '{"verdicts": {"en": {"verdict": "correct"}}}');
   raise notice 'PASS: B gives the second answer on pap-000001';
 
