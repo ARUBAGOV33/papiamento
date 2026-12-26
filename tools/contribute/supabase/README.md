@@ -5,7 +5,9 @@ The contribution tool's database, in the Supabase project `papiamento-contribute
 | File | What |
 |---|---|
 | `001_contribute.sql` | The migration: tables, access rules (row-level security), the functions the app calls, and privileges. Paste it into the SQL Editor once. |
-| `rls-test.sql` | Tries every access rule as three test people and as an anonymous visitor, then rolls everything back. |
+| `002_pilot.sql` | Run after 001, once. Neutral handles, "I don't know" no longer uses up an answer, limits per day, switching an account off, and a way out when the whole board took part in an item. |
+| `rls-test.sql` | Tries every access rule as test people and as an anonymous visitor, then rolls everything back. For a database with 001 and 002. |
+| `tests/` | Runs all of the above in a throwaway Postgres (`tests/run.sh`). The **Contribution database tests** workflow uses it. |
 | `email-template.html` | The sign-in email that shows the 6-digit code. |
 | `check_anon_access.mjs` | Proves from outside that the public key alone reads and writes nothing. The **Contribution security check** workflow runs it. |
 | `check_database_up.mjs` | Checks that the sign-in service answers and a table can be read. The **Contribution database check** workflow runs it on Mondays, Wednesdays and Fridays; a failed run means the database is down. |
@@ -18,12 +20,13 @@ The contribution tool's database, in the Supabase project `papiamento-contribute
   - A contributor reads only their own answers, sentences and ratings.
   - The sentences offered for rating come without their authors.
   - The review board reads everything (no emails).
-- **Two answers per word:** a third answer is refused, and so is a second answer from the same person. The check runs under a lock, so it holds even when two people answer at the same moment.
+- **Two answers per word:** after two answers that say something, more are refused, and so is a second answer from the same person. "I don't know this word" and three times "Not sure" don't count, but after five answers of any kind the word goes to the board. The check runs under a lock, so it holds even when two people answer at the same moment.
 - **Rating:** nobody rates their own sentence, rates one twice, or rates after the board has decided.
 - **Deciding:**
   - Only board members and maintainers decide.
-  - They never decide an item they answered, wrote or rated.
-  - Maintainers do the board's work only while the board has fewer than two members (GOVERNANCE.md). The database checks this itself: when a second board member is added, maintainers stop deciding.
+  - They never decide an item they answered, wrote or rated, or one that is not ready: a word needs its answers, a sentence a rating.
+  - Maintainers do the board's work only while the board has fewer than two members (GOVERNANCE.md). The database checks this itself: when a second board member is added, maintainers stop deciding, except items that every board member took part in.
+- **Names:** a handle is a number (`contributor-12`), never made from the person's name. The name is published only if the person wants credit.
 - **Protected columns:** contributors cannot change their role, handle or GitHub name. Those columns aren't writable through the API, so only a maintainer can set them, in the SQL Editor.
 - **Exporting:** only the sync job, with the secret key, marks decisions as exported.
 
@@ -35,6 +38,7 @@ In the Supabase dashboard of `papiamento-contribute`:
    - **SQL Editor** → New query → paste the whole of [`001_contribute.sql`](001_contribute.sql) → **Run**.
    - It should finish with "Success. No rows returned".
    - It runs in a transaction, so on any error nothing is created.
+   - Then do the same with [`002_pilot.sql`](002_pilot.sql).
 2. **Paste the sign-in email.**
    - **Authentication → Email Templates → "Magic link or OTP"**:
      - Subject: `Your sign-in code for Papiamento contributions`;
@@ -61,6 +65,7 @@ In the Supabase dashboard of `papiamento-contribute`:
    - SQL Editor → New query → paste [`rls-test.sql`](rls-test.sql) → **Run**.
    - The **Messages** panel lists the PASS lines and ends with "All access-rule checks passed. Rolling back: nothing was kept."
    - A line starting with FAIL means a rule is broken: don't open the tool to teachers, and report the line.
+   - The test people use up a few contributor numbers. That is normal: a rollback does not give numbers back.
    - If the very first statement fails with a permission error on `auth.users`, your project doesn't let the SQL Editor create test users. Then test with two real sign-ins in the app instead.
 7. **Run the outside check.** GitHub → **Actions → Contribution security check → Run workflow**. Every line should be PASS.
 
@@ -74,11 +79,23 @@ update public.profiles set role = 'board', github = 'their-github-username' wher
 
 Add them to `_meta/contributors.tsv` with role `board`. The sync job does this when it first exports one of their decisions.
 
-When the second board member is added, maintainers with `role = 'maintainer'` stop seeing the review board in the tool, as GOVERNANCE.md says.
+When the second board member is added, maintainers with `role = 'maintainer'` stop seeing the review board in the tool, as GOVERNANCE.md says. One exception: when every board member took part in an item, nobody on the board may decide it, so it is shown to the maintainers.
+
+## Stopping someone
+
+If an account is misused, switch it off. Its answers stay, and the person can still read them, but they can save nothing more:
+
+```sql
+update public.profiles set disabled = true where handle = 'their-handle';
+```
+
+Set it to `false` to undo this. Everyone also has a limit per day: 400 answers, 400 ratings and 200 sentences.
 
 ## Removing someone
 
 Go to **Authentication → Users → … → Delete user**. That deletes their profile, answers, sentences and ratings in this database. Anything already merged into the repository stays there, under its licence.
+
+Someone who made board decisions cannot be deleted, because the decisions name them. Switch their account off instead (above), and set their `credit` to `false` if they no longer want to be named.
 
 ## If the website loads but nobody can sign in
 
@@ -93,4 +110,6 @@ GitHub turns off scheduled workflows after 60 days without activity in the repos
 
 ## Changing the database later
 
-Add a new numbered file (`002_….sql`) and never edit `001` after it has been run. Re-run `rls-test.sql` after every change.
+Add a new numbered file (`003_….sql`) and never edit one that has been run. The workflow **Contribution database tests** runs all of them, and [`rls-test.sql`](rls-test.sql), in a throwaway Postgres on every pull request that changes this folder ([`tests/`](tests/)). After you run a new file in the real project, run `rls-test.sql` there too.
+
+A new function is closed to everyone until its file grants it: `grant execute on function … to authenticated;`.
