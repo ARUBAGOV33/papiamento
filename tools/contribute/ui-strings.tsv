@@ -24,8 +24,8 @@ role.teacher	Teacher	Docente	draft
 role.linguist	Linguist	Linguista	draft
 role.other	Other	Otro	draft
 consent.board	I am a member of the review board (prototype: switch this on to see the board screens)	Mi ta miembro di e conseho di revision (prueba: marca aki pa mira e pantaya di e conseho)	draft
-consent.words	I agree that my word translations are published under CC BY 4.0, like the rest of the dataset.	Mi ta di acuerdo cu nos ta publica mi traduccion di palabra bou di CC BY 4.0, manera e resto di e dato.	draft
-consent.sentences	I agree that my sentences are published under CC0 (public domain), so anyone, including Common Voice, may use them.	Mi ta di acuerdo cu nos ta publica mi frasenan bou di CC0 (dominio publico), pa cualkier hende, tambe Common Voice, por uza nan.	draft
+consent.words	I agree that my word translations are published under CC BY 4.0, like the rest of the dataset. This cannot be taken back.	Mi ta di acuerdo cu nos ta publica mi traduccion di palabra bou di CC BY 4.0, manera e resto di e dato. Esaki no por cambia despues.	draft
+consent.sentences	I agree that my sentences are published under CC0 (public domain): anyone, including Common Voice, may use them without naming me. This cannot be taken back.	Mi ta di acuerdo cu nos ta publica mi frasenan bou di CC0 (dominio publico): cualkier hende, tambe Common Voice, por uza nan sin menciona mi nomber. Esaki no por cambia despues.	draft
 consent.credit	Show my name in the list of contributors.	Mustra mi nomber den e lista di hende cu a contribui.	draft
 consent.privacy	We keep your name and your answers. Your email address, in the real tool, is never published. In this prototype everything stays in your browser.	Nos ta warda bo nomber y bo contestacionnan. Den e herment real, nos no ta publica bo email nunca. Den e prueba aki tur cos ta keda den bo browser.	draft
 consent.need	Write your name and tick both licence boxes to start.	Skirbi bo nomber y marca e dos licencianan pa cuminsa.	draft
@@ -221,11 +221,11 @@ offline.load	You're offline. Connect to the internet and try again.	Bo no tin co
 error.config_title	Not connected yet	No ta conecta ainda	draft
 error.config	This copy of the tool is not connected to its database. The maintainers have been told how to set it up.	E herment aki no ta conecta cu su base di dato ainda.	draft
 error.storage_live	This browser does not keep data, so you will have to sign in again next time.	E browser aki no ta warda dato. Bo mester drenta atrobe otro biaha.	draft
-offline.banner_live	You're offline. What you write stays on this screen: save it when you're back online.	Bo no tin conexion. Loke bo skirbi ta keda riba e pantaya: warda esaki ora bo tin conexion atrobe.	draft
+offline.banner_live	You're offline. What you write is kept in this tab: save it when you're back online.	Bo no tin conexion. Loke bo skirbi ta keda riba e pantaya: warda esaki ora bo tin conexion atrobe.	draft
 error.quicker_title	Someone else was first	Un otro persona tabata prome	draft
 error.quicker_body	This item already has its answers, or the board has decided it. Thank you all the same!	E pregunta aki tin su contestacionnan caba, of e conseho a dicidi caba. Danki!	draft
 error.session_title	Please sign in again	Drenta atrobe	draft
-error.session_body	Your sign-in has expired. Sign in again to continue.	Bo mester drenta atrobe pa sigui.	draft
+error.session_body	Your sign-in has expired. What you wrote is kept: sign in again in this tab to continue.	Bo mester drenta atrobe pa sigui. Loke bo a skirbi ta keda riba e pantaya aki.	draft
 error.not_allowed_title	Not allowed	No ta permiti	draft
 error.not_allowed	The database did not accept this. If you think that is wrong, tell a maintainer.	E base di dato no a acepta esaki. Si bo ta kere cu esey no ta corecto, bisa un di e responsabelnan.	draft
 onb.email_live	We only use your address to send you sign-in codes. It is never published.	Nos ta uza bo email solamente pa manda bo codigo. Nos nunca ta publica bo email.	draft
@@ -235,7 +235,7 @@ error.code_wait	Too many codes in a short time. Wait a minute and try again.	Nos
 onb.resend	Send a new code	Manda un codigo nobo	draft
 onb.resend_wait	Send a new code ({s})	Manda un codigo nobo ({s})	draft
 toast.welcome_back	Welcome back!	Bonbini atrobe!	draft
-consent.privacy_live	We keep your name, school and answers. Your email address is used only for sign-in codes and is never published.	Nos ta warda bo nomber, bo scol y bo contestacionnan. Nos ta uza bo email solamente pa manda bo codigo, y nos nunca ta publica bo email.	draft
+consent.privacy_live	We keep your name, school and answers. Your email address is used only for sign-in codes and is never published. If you don't want to be named, we publish only a number.	Nos ta warda bo nomber, bo scol y bo contestacionnan. Nos ta uza bo email solamente pa manda bo codigo, y nos nunca ta publica bo email. Si bo no kier bo nomber den e lista, nos ta publica solamente un number.	draft
 feedback.word_live	When two people have answered, a board member checks it.	Ora dos persona a contesta, un miembro di e conseho ta controla.	draft
 rate.empty_hint_live	When other teachers write sentences, they appear here.	Ora otro docente skirbi frase, nan ta sali aki.	draft
 board.exported	Already in a pull request	Den un pull request caba	draft
@@ -250,3 +250,16 @@ account.appearance	Appearance	Aparencia	draft
 theme.light	Light	Cla	draft
 theme.dark	Dark	Scur	draft
 theme.system	Match device	Mescos cu bo aparato	draft
+error.down_title	The tool is not working right now	E herment no ta traha na e momento aki	draft
+error.down_load	This is not your connection or your account: our database does not answer. Please try again later.	Esaki no ta bo conexion ni bo cuenta: nos base di dato no ta contesta. Purba atrobe despues.	draft
+error.down_save	This is not your connection: our database does not answer. What you wrote is kept in this tab. Please try again later.	Esaki no ta bo conexion: nos base di dato no ta contesta. Loke bo a skirbi ta keda aki. Purba atrobe despues.	draft
+error.down_code	We can't send codes right now. Your address is fine: the tool itself is down. Please try again later.	Nos no por manda codigo na e momento aki. Bo email ta bon: ta e herment no ta traha. Purba atrobe despues.	draft
+error.code_hour	Many people asked for a code, so we can't send more this hour. Your address is fine. Please try again in an hour.	Hopi hende a pidi un codigo, y nos no por manda mas den e ora aki. Bo email ta bon. Purba atrobe den un ora.	draft
+error.save_refused	The database did not accept this. Shorten or change it and try again.	E base di dato no a acepta esaki. Cambia e texto y purba atrobe.	draft
+error.limit_title	That is enough for today	Esaki ta basta pa awe	draft
+error.limit_body	You reached the limit for one day. What you wrote is kept in this tab. Please go on tomorrow. Thank you!	Bo a yega na e limite di un dia. Loke bo a skirbi ta keda aki. Sigui mañan. Danki!	draft
+feedback.saved_before	It was already saved the first time.	Nos a warda esaki caba e prome biaha.	draft
+toast.still_here	Welcome back! What you wrote is still here.	Bonbini atrobe! Loke bo a skirbi ta aki ainda.	draft
+account.disabled	This account is switched off. You can read your work, but not save anything new.	E cuenta aki ta cera. Bo por lesa bo trabou, pero bo no por warda nada nobo.	draft
+contact.line	Questions or a problem? Write to	Pregunta of problema? Skirbi na	draft
+board.need_one	Give at least one language, or mark the word as disputed.	Duna por lo menos un idioma, of marca e palabra como desacuerdo.	draft
