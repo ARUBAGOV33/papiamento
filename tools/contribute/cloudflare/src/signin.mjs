@@ -12,7 +12,7 @@ const COOKIE = "__Host-contribute";
 // How many codes go out. A whole school can share one network, so that limit is
 // wide. The last one stays under what the mail service sends in a day: above
 // that it keeps emails back, and codes would arrive too late.
-const LIMITS = { address: { minute: 1, hour: 5, day: 10 }, network: { hour: 60 }, everyone: { day: 250 } };
+const LIMITS = { address: { minute: 1, hour: 5, day: 10 }, network: { hour: 60, day: 150 }, everyone: { day: 250 } };
 
 const encode = (s) => new TextEncoder().encode(s);
 const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -65,6 +65,7 @@ export async function askCode(c) {
     when (select count(*) from sends where email_hash = ?1 and at > ?5) >= ${LIMITS.address.hour}
       or (select count(*) from sends where email_hash = ?1 and at > ?6) >= ${LIMITS.address.day}
       or (select count(*) from sends where network_hash = ?2 and at > ?5) >= ${LIMITS.network.hour}
+      or (select count(*) from sends where network_hash = ?2 and at > ?6) >= ${LIMITS.network.day}
       or (select count(*) from sends where at > ?6) >= ${LIMITS.everyone.day} then 'code_limit' end`;
   const values = [emailHash, networkHash, now, before(now, 1), before(now, 60), before(now, 24 * 60)];
   const [why, sent] = await db.batch([

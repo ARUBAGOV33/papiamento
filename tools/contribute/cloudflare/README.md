@@ -22,7 +22,7 @@ The repository stays the source of truth. This database holds only work in progr
 - **Email addresses** are in one table, used only to send codes. No answer of the server contains one. An address that asked for a code but never used it is not stored, only a hash that is deleted after a day.
 - **Signing in:**
   - a code works once, for an hour, with five tries;
-  - one address gets at most 1 code a minute, 5 an hour and 10 a day, one network 60 an hour, and everyone together 250 a day (Brevo's free plan sends 300);
+  - one address gets at most 1 code a minute, 5 an hour and 10 a day, one network 60 an hour and 150 a day, and everyone together 250 a day (Brevo's free plan sends 300);
   - the sign-in is a cookie that scripts and other websites cannot use. It lasts 90 days from the last visit.
 - **Blind answers:** a contributor reads only their own answers, sentences and ratings. Sentences to rate come without their author. The review board reads everything, without email addresses.
 - **Two answers per word:** after two answers that say something, more are refused, and so is a second answer from the same person. "I don't know this word" and three times "Not sure" don't count, but after five answers of any kind the word goes to the board. This also holds when people save at the same moment.

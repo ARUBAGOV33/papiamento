@@ -19,7 +19,7 @@ done
 database_id() {
   wrangler d1 list --json | node -e '
     let text = ""; process.stdin.on("data", (d) => text += d).on("end", () => {
-      const found = JSON.parse(text.slice(text.indexOf("["))).filter((d) => d.name === "papiamento");
+      const found = JSON.parse(text.match(/^\[[^]*\]\s*$/m)[0]).filter((d) => d.name === "papiamento");
       console.log(found.length ? found[0].uuid : ""); });'
 }
 id=$(database_id)

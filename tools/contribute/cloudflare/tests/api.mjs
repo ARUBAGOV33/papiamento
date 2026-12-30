@@ -133,6 +133,8 @@ try {
   await t.sql("delete from sends"); await askAgain();
   await pretend(60, 30, "network"); assert.equal((await askAgain()).body.error, "code_limit");
   await t.sql("delete from sends"); await askAgain();
+  await pretend(150, 600, "network"); assert.equal((await askAgain()).body.error, "code_limit");
+  await t.sql("delete from sends"); await askAgain();
   await pretend(250, 600, "none"); assert.equal((await askAgain()).body.error, "code_limit");
   await t.sql("delete from sends");
   const sentBefore = t.mail.sent.length;
