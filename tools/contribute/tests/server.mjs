@@ -44,6 +44,7 @@ export async function startServer() {
     prompts: sample.prompts, review: sample.review, translate: sample.translate,
     down: false,                     // true: nothing under /api/ answers, the website still loads; "database": the server does, with an error
     loseReply: false,                // the next save arrives, but its answer gets lost
+    hold: null,                      // {at, until}: answers of this address wait for the promise, so they are old when they arrive
     requests: [],
     sql: tool.sql, one: tool.one, mail: tool.mail,
     codeFor: (email) => tool.mail.sent.filter((m) => m.to === email).at(-1)?.code,
@@ -82,6 +83,7 @@ export async function startServer() {
       const answer = await tool.fetch(url.href, { method: req.method, headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : text, redirect: "manual" });
       const body = Buffer.from(await answer.arrayBuffer());
       if (api && server.loseReply && req.method === "POST" && answer.ok) { server.loseReply = false; return; }   // the browser waits until its time limit
+      if (url.pathname === server.hold?.at) await server.hold.until;
       res.writeHead(answer.status, Object.fromEntries([...answer.headers].filter(([k]) => !["content-length", "content-encoding", "transfer-encoding"].includes(k))));
       res.end(body);
     } catch (e) {

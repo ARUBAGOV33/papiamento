@@ -24,7 +24,7 @@ const server = await startServer();
 const browser = await launch();
 const people = [];
 let step = "";
-setTimeout(() => { console.error("FAIL while " + step + ": the run took more than two minutes"); process.exit(1); }, 120000).unref();
+setTimeout(async () => { console.error("FAIL while " + step + ": the run took more than two minutes"); await browser.close(); process.exit(1); }, 120000).unref();
 const pass = (what) => console.log("PASS: " + what);
 const count = (sql) => server.one(sql);
 
@@ -260,6 +260,48 @@ try {
   await ana.click("Try again");
   await ana.sees("Rate sentences");
   pass("the start screen says the tool is down, and Try again works once it is back");
+
+  // Holds back the next answer of one address, which the page asks for by itself
+  // after a minute: its clock is put ahead for a moment.
+  const askedMeanwhile = async (p, at, go) => {
+    let release;
+    server.hold = { at, until: new Promise((ok) => { release = ok; }) };
+    const asked = () => server.requests.filter((r) => r === "GET " + at).length, before = asked(), end = Date.now() + 8000;
+    await p.js("window.realNow = Date.now; Date.now = () => window.realNow() + 300000");
+    await go();
+    while (asked() === before) { if (Date.now() > end) throw new Error("the page did not ask for " + at); await new Promise((ok) => setTimeout(ok, 20)); }
+    await p.js("Date.now = window.realNow");
+    return async () => { server.hold = null; release(); await new Promise((ok) => setTimeout(ok, 300)); };
+  };
+  step = "saving while the start screen looks again";
+  await ana.js("location.hash = '#/account'");
+  await ana.sees("Sign out");
+  let arrive = await askedMeanwhile(ana, "/api/state", () => home(ana));
+  await ana.js("location.hash = '#/translate'");
+  const quick = await ana.until("[...document.querySelectorAll('.word-card .chip')].map((c) => c.innerText).find((x) => /^pap-/.test(x))", "a word");
+  await ana.type("#tr-en", "quick");
+  await ana.click("Save", ".actionbar");
+  await ana.sees("Saved. Thank you!");
+  await arrive();
+  await goOn(ana);
+  const offered = [];
+  for (let w; (w = await wordOnScreen(ana)) && offered.length < 12; await ana.click("Skip")) offered.push(w);
+  assert.ok(offered.length && !offered.includes(quick), "asked again: " + quick);
+  pass("a word saved while the start screen looked again is not asked again");
+
+  step = "signing out while the board looks again";
+  await dina.js("location.hash = '#/account'");
+  await dina.sees("Sign out");
+  arrive = await askedMeanwhile(dina, "/api/work", () => dina.js("location.hash = '#/board'"));
+  await dina.js("location.hash = '#/account'");
+  await dina.click("Sign out");
+  await dina.sees("Get started");
+  await arrive();
+  await dina.js("location.hash = '#/home'");
+  await new Promise((ok) => setTimeout(ok, 200));
+  await dina.sees("Get started");
+  assert.ok(!/Dina|Review board/.test(await dina.text()));
+  pass("what arrives after signing out is shown to nobody");
 
   step = "signing out";
   server.down = true;

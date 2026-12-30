@@ -489,11 +489,15 @@
   }
 
   function loadQueue() {
+    var visit = live.visit;
     return ask("GET", "state").then(function (qs) {
+      if (visit !== live.visit) throw { code: "signed_out" };   // somebody else may be signing in on this phone by now
       live.qs = qs;
       live.queueAt = Date.now();
       live.saved = false;
       live.closed = { review: new Set(qs.review_closed || []), translate: new Set(qs.translate_closed || []) };
+      // What I saved while this was on its way is not in it yet.
+      state.answers.forEach(function (a) { if (qs.me && a.by === qs.me.id) live.closed[a.kind].add(a.item); });
       live.promptN = qs.prompts || {};
       live.rateList = (qs.rate || []).map(function (r) {
         return { id: r.id, prompt: r.prompt_ref, text: str(r.text), flags_kept: fromFlags(json(r.flags_kept)), by: null };
@@ -523,13 +527,20 @@
         state.people = []; state.current = null;
         return;
       }
+      var visit = live.visit;
       return loadWork().then(function (r) {
+        if (visit !== live.visit) throw { code: "signed_out" };
+        // Rows never change, so a newer one that I have was saved while these were on their way.
+        var rows = function (table, shape) {
+          var last = r[table].length ? r[table][r[table].length - 1].id : 0;
+          return r[table].map(shape).concat(state[table].filter(function (x) { return x.id > last; }));
+        };
         state.people = r.people.map(fromProfile);
         state.current = live.user.id;
-        state.answers = r.answers.map(fromAnswer);
-        state.translations = r.translations.map(fromTranslation);
-        state.ratings = r.ratings.map(fromRating);
-        state.decisions = r.decisions.map(fromDecision);
+        state.answers = rows("answers", fromAnswer);
+        state.translations = rows("translations", fromTranslation);
+        state.ratings = rows("ratings", fromRating);
+        state.decisions = rows("decisions", fromDecision);
         live.status = "ready";
       });
     });
@@ -587,6 +598,7 @@
 
   function signedOut() {
     if (live.status === "signed_out" && !live.user) return;
+    live.visit = (live.visit || 0) + 1;     // answers still on their way are for nobody now
     live.user = null; live.qs = null; live.rateList = []; live.credits = null;
     live.closed = { review: new Set(), translate: new Set() }; live.promptN = {};
     var prefs = { ui_lang: state.ui_lang, show_unknown: state.show_unknown };
