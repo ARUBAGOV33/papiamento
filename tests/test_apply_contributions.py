@@ -8,10 +8,14 @@ Run from the repo root: python3 -m unittest discover -s tests -v
 import importlib.util
 import io
 import json
+import os
 import shutil
+import sqlite3
 import tempfile
+import threading
 import unittest
 from contextlib import redirect_stdout
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
@@ -336,42 +340,132 @@ class TestApplyContributions(unittest.TestCase):
         self.assertNotIn("@octocat", outside_code)
         self.assertNotIn("Closes #12", outside_code)
 
-    # A sync pull request closed without merging ---------------------------
+
+@unittest.skipIf(sqlite3.sqlite_version_info < (3, 37), "this Python's SQLite is too old for the tool's tables")
+class TestDatabase(unittest.TestCase):
+    """The questions the sync asks, against the tool's own tables."""
+
+    PR = "https://github.com/ARUBAGOV33/papiamento/pull/"
+
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.db.row_factory = sqlite3.Row
+        for f in sorted((REPO / "tools" / "contribute" / "cloudflare" / "migrations").glob("*.sql")):
+            self.db.executescript(f.read_text(encoding="utf-8"))
+        now = "2026-12-30T10:00:00.000Z"
+        for n, handle in enumerate(("contributor-1", "contributor-2"), 1):
+            self.db.execute("insert into logins values (?, ?, ?, ?)", (n, "id-%d" % n, "p%d@example.org" % n, now))
+            self.db.execute("insert into profiles (id, handle, credit, consent_version, created_at) values (?, ?, 0, 'tool-2026-12', ?)", ("id-%d" % n, handle, now))
+        for n in (1, 2, 3):
+            self.db.execute("insert into translations (id, prompt_ref, person_id, text, flags_kept, created_at) values (?, 'prm-000001', 'id-1', ?, '[{\"id\": \"bar-0001\"}]', ?)", (n, "s%d" % n, now))
+            self.db.execute("insert into ratings (translation_id, person_id, verdict, created_at) values (?, 'id-2', 'good', ?)", (n, now))
+        add = "insert into decisions (id, kind, word_ref, translation_id, board_id, outcome, value, created_at, exported_in) values (?, ?, ?, ?, 'id-2', 'reviewed', ?, ?, ?)"
+        for row in ((1, "review", "pap-000001", None, None, self.PR + "50"), (2, "review", "pap-000002", None, None, self.PR + "51"),
+                    (3, "review", "pap-000003", None, None, self.PR + "50"), (4, "review", "pap-000004", None, None, self.PR + "52"),
+                    (5, "sentence", None, 1, '{"text": "s2", "translation_id": 2}', None)):
+            self.db.execute(add, row[:5] + (now,) + row[5:])
+        patch = mock.patch.object(sync, "d1", self.d1)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def d1(self, sql, *params):
+        assert all(isinstance(p, str) for p in params), "Cloudflare's API takes text"
+        return [dict(r) for r in self.db.execute(sql, params).fetchall()]
+
+    def exported(self):
+        return dict((r["id"], r["exported_in"]) for r in self.db.execute("select id, exported_in from decisions"))
+
+    def run_quietly(self, *args):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            sync.main(list(args))
+        return out.getvalue()
 
     def test_decisions_of_a_closed_pull_request_come_back(self):
-        base = "https://github.com/ARUBAGOV33/papiamento/pull/"
-        calls = []
-
-        def fake_supabase(method, path, body=None):
-            calls.append((method, path, body))
-            return [{"id": 1, "exported_in": base + "50"}, {"id": 2, "exported_in": base + "51"},
-                    {"id": 3, "exported_in": base + "50"}, {"id": 4, "exported_in": base + "52"}] if method == "GET" else None
-
-        states = {base + "50": "closed", base + "51": "merged", base + "52": "open"}
-        out = io.StringIO()
-        with mock.patch.object(sync, "supabase", fake_supabase), mock.patch.object(sync, "pull_request_state", states.get), redirect_stdout(out):
-            sync.main(["release-closed", "--dry-run"])
-            self.assertEqual([c[0] for c in calls], ["GET"])
-            sync.main(["release-closed"])
-        patches = [c for c in calls if c[0] == "PATCH"]
-        self.assertEqual(len(patches), 1)
-        self.assertIn("1%2C3", patches[0][1])
-        self.assertEqual(patches[0][2], {"exported_in": None, "exported_at": None})
-
-    def test_mark_exported_accepts_the_commit_that_has_the_data(self):
-        ids = self.root / "ids.json"
-        ids.write_text("[1, 2]", encoding="utf-8")
-        calls = []
-        with mock.patch.object(sync, "supabase", lambda *a: calls.append(a)), redirect_stdout(io.StringIO()):
-            sync.main(["mark-exported", "--ids", str(ids), "--pr-url", "https://github.com/ARUBAGOV33/papiamento/commit/" + "a" * 40])
-        self.assertEqual(calls[0][2]["exported_in"][-40:], "a" * 40)
+        states = {self.PR + "50": "closed", self.PR + "51": "merged", self.PR + "52": "open"}
+        before = self.exported()
+        with mock.patch.object(sync, "pull_request_state", states.get):
+            self.assertIn("2 decision(s) would be released", self.run_quietly("release-closed", "--dry-run"))
+            self.assertEqual(self.exported(), before)
+            self.run_quietly("release-closed")
+        self.assertEqual(self.exported(), {1: None, 2: self.PR + "51", 3: None, 4: self.PR + "52", 5: None})
 
     def test_an_unknown_pull_request_state_releases_nothing(self):
-        def fake_supabase(method, path, body=None):
-            self.assertEqual(method, "GET")
-            return [{"id": 1, "exported_in": "https://github.com/ARUBAGOV33/papiamento/pull/50"}]
-        with mock.patch.object(sync, "supabase", fake_supabase), mock.patch.object(sync, "pull_request_state", lambda url: None), redirect_stdout(io.StringIO()):
-            sync.main(["release-closed"])
+        before = self.exported()
+        with mock.patch.object(sync, "pull_request_state", lambda url: None):
+            self.run_quietly("release-closed")
+        self.assertEqual(self.exported(), before)
+
+    def test_the_snapshot_has_what_the_open_decisions_need(self):
+        snap = sync.fetch_snapshot()
+        self.assertEqual([d["id"] for d in snap["decisions"]], [5])
+        self.assertEqual(snap["decisions"][0]["value"], {"text": "s2", "translation_id": 2})
+        self.assertEqual([t["id"] for t in snap["translations"]], [1, 2])       # the rated one and the one the board chose
+        self.assertEqual(snap["translations"][0]["flags_kept"], [{"id": "bar-0001"}])
+        self.assertEqual(len(snap["ratings"]), 2)
+        self.assertNotIn("@example.org", json.dumps(snap))
+        self.assertFalse(snap["profiles"][0]["credit"])
+
+    def test_mark_exported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ids = Path(tmp) / "ids.json"
+            ids.write_text("[1, 5]", encoding="utf-8")
+            commit = "https://github.com/ARUBAGOV33/papiamento/commit/" + "a" * 40
+            self.assertIn("marked 1 decision(s)", self.run_quietly("mark-exported", "--ids", str(ids), "--pr-url", commit))
+        self.assertEqual((self.exported()[1], self.exported()[5]), (self.PR + "50", commit))
+
+
+class TestCloudflare(unittest.TestCase):
+    """How the sync talks to Cloudflare's API."""
+
+    TOKEN = "test-token-that-must-never-be-printed"
+
+    def ask(self, answer, *params):
+        calls = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def respond(self):
+                body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode("utf-8")
+                calls.append((self.command, self.path, self.headers["Authorization"], json.loads(body) if body else None))
+                status, out = answer(self.command)
+                data = json.dumps(out).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            do_GET = do_POST = respond
+
+            def log_message(self, *args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        env = {"CLOUDFLARE_API_BASE_URL": "http://127.0.0.1:%d/v4" % server.server_port, "CLOUDFLARE_ACCOUNT_ID": "acc", "CLOUDFLARE_API_TOKEN": self.TOKEN}
+        try:
+            with mock.patch.dict(os.environ, env), mock.patch.dict(sync._database, clear=True):
+                return sync.d1("select ?", *params), calls
+        finally:
+            server.shutdown()
+            server.server_close()
+
+    FOUND = {"success": True, "result": [{"uuid": "9", "name": "papiamento-old"}, {"uuid": "7", "name": "papiamento"}]}
+
+    def test_it_finds_the_database_by_name_and_asks_it(self):
+        rows, calls = self.ask(lambda m: (200, self.FOUND if m == "GET" else {"success": True, "result": [{"results": [{"a": 1}]}]}), "x")
+        self.assertEqual(rows, [{"a": 1}])
+        self.assertEqual([c[:2] for c in calls], [("GET", "/v4/accounts/acc/d1/database?name=papiamento"), ("POST", "/v4/accounts/acc/d1/database/7/query")])
+        self.assertEqual(calls[1][3], {"sql": "select ?", "params": ["x"]})
+        self.assertEqual(calls[1][2], "Bearer " + self.TOKEN)
+
+    def test_problems_are_named_without_the_token(self):
+        for answer, words in ((lambda m: (403, {}), "D1 Edit"), (lambda m: (200, {"success": True, "result": []}), "no database"),
+                              (lambda m: (500, {}), "HTTP 500"), (lambda m: (200, {"success": False, "errors": [{"message": "limit reached"}]}), "limit reached")):
+            with self.assertRaises(SystemExit) as ctx:
+                self.ask(answer)
+            self.assertIn(words, str(ctx.exception))
+            self.assertNotIn(self.TOKEN, str(ctx.exception))
+        with mock.patch.dict(os.environ, {}, clear=True), self.assertRaises(SystemExit):
+            sync.cloudflare("GET", "")
 
 
 if __name__ == "__main__":

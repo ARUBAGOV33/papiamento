@@ -1,9 +1,13 @@
 name: Contribution tool tests
 
-# Three teachers and a board member use the contribution tool in a real browser,
-# with our own migrations in a throwaway Postgres, up to a weekly sync that
-# passes the gauntlet (tools/contribute/tests/e2e.mjs). It never touches the
-# real project and needs no secrets, so it also runs on pull requests from forks.
+# The contribution tool in Cloudflare's own engine, on GitHub's computer. It never
+# touches the real tool and needs no secrets, so it also runs on pull requests from
+# forks.
+#
+# rules: every access rule, tried as a visitor, a teacher, a board member and a
+#   maintainer; what it costs in database rows; and the move from Supabase.
+# whole-tool: three teachers and a board member use it in a real browser, up to a
+#   weekly sync that passes the gauntlet (tools/contribute/tests/e2e.mjs).
 
 on:
   workflow_dispatch:
@@ -27,12 +31,12 @@ permissions:
   contents: read
 
 jobs:
-  whole-tool:
+  rules:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
-      postgres:
-        image: postgres:17   # the version Supabase runs
+      postgres:                 # stands in for Supabase, to try out the move
+        image: postgres:17
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports: ['5432:5432']
@@ -41,6 +45,33 @@ jobs:
     env:
       PGHOST: localhost
       PGUSER: postgres
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Install Cloudflare's engine
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix tools/contribute/cloudflare
+
+      - name: Every access rule
+        run: node tools/contribute/cloudflare/tests/api.mjs
+
+      - name: Does it fit in the free plan?
+        run: node tools/contribute/cloudflare/tests/budget.mjs
+
+      - name: The move from Supabase
+        run: node tools/contribute/cloudflare/tests/move.mjs
+
+  whole-tool:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,14 +85,14 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Get the supabase-js version the site uses, checked against its checksum
-        run: python3 -c "import pathlib, sys; sys.path.insert(0, 'tools/contribute'); import build_site as b; b.vendor_supabase(pathlib.Path('$RUNNER_TEMP')); print(b.VENDOR_PATH)"
+      - name: Install Cloudflare's engine
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix tools/contribute/cloudflare
 
       - name: Build the checker's data from the rules
         run: python3 tools/contribute/build_sample.py --checks
 
       - name: From sign-in to a sync that passes the gauntlet
-        run: node tools/contribute/tests/e2e.mjs "$RUNNER_TEMP"/vendor/supabase-js-*.js
+        run: node tools/contribute/tests/e2e.mjs
         env:
           SHOTS: ${{ runner.temp }}
 

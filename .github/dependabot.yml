@@ -9,3 +9,8 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  # Cloudflare's own tool, for the contribution tool (tools/contribute/cloudflare).
+  - package-ecosystem: npm
+    directory: /tools/contribute/cloudflare
+    schedule:
+      interval: monthly

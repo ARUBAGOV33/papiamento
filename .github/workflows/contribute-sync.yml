@@ -1,13 +1,14 @@
 name: Contribution sync
 
 # Weekly, or by hand: bring the review board's decisions from the contribution
-# tool's database (Supabase) into the data files, and open ONE pull request.
+# tool's database (Cloudflare D1) into the data files, and open ONE pull request.
 # The pull request is opened by the papiamento-sync GitHub App, so the
 # gauntlet runs on it like on any other pull request. Nothing is ever merged
 # automatically; the board member named in reviewed_by approves it.
 #
-# Needs (DESIGN.md §11): variables SUPABASE_URL and SYNC_APP_CLIENT_ID,
-# secrets SUPABASE_SECRET_KEY and SYNC_APP_PRIVATE_KEY.
+# Needs (tools/contribute/cloudflare/README.md): variables CONTRIBUTE_URL and
+# SYNC_APP_CLIENT_ID, secrets CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN and
+# SYNC_APP_PRIVATE_KEY.
 
 on:
   schedule:
@@ -29,6 +30,7 @@ concurrency:
 
 jobs:
   sync:
+    if: vars.CONTRIBUTE_URL != ''   # not set up yet
     runs-on: ubuntu-24.04
     env:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
@@ -48,10 +50,9 @@ jobs:
       - name: Is the database up?
         id: database
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          CONTRIBUTE_URL: ${{ vars.CONTRIBUTE_URL }}
         run: |
-          if node tools/contribute/supabase/check_database_up.mjs; then
+          if node tools/contribute/cloudflare/check_up.mjs --database; then
             echo "state=up" >> "$GITHUB_OUTPUT"
           elif [ "$GITHUB_EVENT_NAME" = schedule ]; then
             echo "::warning::The database does not answer, so there is no sync this week. The workflow \"Contribution database check\" reports the outage."
@@ -73,11 +74,11 @@ jobs:
             echo "::notice::A contribution sync pull request is still open. Review or close it first; nothing to do."
           fi
 
-      - name: Read the board's decisions from Supabase
+      - name: Read the board's decisions from the database
         if: steps.open.outputs.open == '0'
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/sync"
@@ -155,16 +156,16 @@ jobs:
       - name: Record the pull request on the exported decisions
         if: steps.pr.outputs.url != ''
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PR_URL: ${{ steps.pr.outputs.url }}
         run: python3 tools/apply_contributions.py mark-exported --ids "$RUNNER_TEMP/sync/ids.json" --pr-url "$PR_URL"
 
       - name: Mark decisions that were already in the data
         if: steps.apply.outputs.present == 'true' && env.DRY_RUN != 'true'
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           python3 tools/apply_contributions.py mark-exported --ids "$RUNNER_TEMP/sync/ids.json" \
             --pr-url "https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
