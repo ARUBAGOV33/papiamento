@@ -43,7 +43,7 @@ The repository stays the source of truth. This database holds only work in progr
 
 A maintainer does these steps. Claude never creates accounts and never sees passwords, keys or codes. Menu names come from each provider's documentation as read on 30 December 2026. **(check)** means the name on the screen may differ.
 
-Merge the pull request that adds this folder first. Until step 4 is done it changes nothing on the live site.
+Merge the pull request that adds this folder first. Until step 7 it changes nothing on the live site.
 
 1. **Cloudflare account.** Sign up at <https://dash.cloudflare.com/sign-up> with the project's email address, on the **Free** plan.
    - Open **Workers & Pages** once. That gives the account its own address, `<name>.workers.dev`.
@@ -56,18 +56,19 @@ Merge the pull request that adds this folder first. Until step 4 is done it chan
 3. **Brevo API key.** In the project's Brevo account:
    - **Settings → SMTP & API → API Keys → Generate a new API key**. This is another key than the SMTP key that Supabase used.
    - **Settings → Security → Authorized IPs**: blocking of unknown IP addresses for API keys must be **off**. Cloudflare sends from many addresses, and Brevo can switch the blocking on by itself after 30 days.
-4. **GitHub.** Repository **Settings → Secrets and variables → Actions**:
-   - **Secrets**, four new ones: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `BREVO_API_KEY`, and `MAIL_FROM` with the sender address that Brevo has verified.
-   - **Variables**, one new one: `CONTRIBUTE_URL` = `https://papiamento.<name>.workers.dev`.
+4. **GitHub.** Repository **Settings → Secrets and variables → Actions → Secrets**, four new ones: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `BREVO_API_KEY`, and `MAIL_FROM` with the sender address that Brevo has verified.
 5. **Make the database.** **Actions → Contribution site → Run workflow**, tick **First time only**, run. It makes the database `papiamento` in Eastern North America, the closest to Aruba, and publishes nothing. (A database cannot be moved later.)
 6. **Move the old data.** Do this before anybody signs in to the new tool.
    - Restore the project in the [Supabase dashboard](https://supabase.com/dashboard) and wait until it is up.
    - Supabase: **SQL Editor** → New query → paste the whole of [`move-from-supabase.sql`](move-from-supabase.sql) → **Run**. It only reads. The result is one cell: copy its full contents **(check: right-click → Copy cell content)**.
    - Cloudflare: **Storage & databases → D1 → papiamento → Console** → paste → run.
    - The last result must say all of all in every column, such as `4 of 4`. If it does not, or an error stops it, paste the same text again: rows that are there are left alone.
+   - If the console does not take everything at once, paste a few lines at a time, from the top. Each line is one statement.
    - The text holds email addresses. Keep it out of files, chats and GitHub.
    - Without old data worth keeping, skip this step: people then sign up again.
-7. **Publish.** **Actions → Contribution site → Run workflow**, this time without the tick. It publishes the tool, checks that it works and that nothing is open to visitors, and only then makes <https://arubagov33.github.io/papiamento/> send people on to it.
+7. **Publish.** This is the step that opens the tool, so do it after step 6.
+   - GitHub: same page as step 4 → **Variables** → new variable `CONTRIBUTE_URL` = `https://papiamento.<name>.workers.dev`.
+   - **Actions → Contribution site → Run workflow**, this time without the tick. It publishes the tool, checks that it works and that nothing is open to visitors, and only then makes <https://arubagov33.github.io/papiamento/> send people on to it.
 8. **Sign in once** with your own address. If you were a maintainer before, you still are. If not, run this in the D1 console, with your own address:
 
    ```sql
@@ -139,7 +140,7 @@ Everything saved after that moment is lost, so switch the tool off first and tel
 
 ## What it costs
 
-Nothing, on the free plans of Cloudflare and Brevo. `tests/budget.mjs` counts what the tool uses in a database as full as the first round will get: about 28 hours of busy work a day fit in the free plan, added up over all teachers. Cloudflare's $5 plan has far more room.
+Nothing, on the free plans of Cloudflare and Brevo. `tests/budget.mjs` counts what the tool uses in a database as full as the first round will get: about 28 hours of busy work a day fit in the free plan, added up over all teachers. That is enough for a pilot, but not for a workshop: 20 teachers for two hours is 40. For such a day, take Cloudflare's $5 plan, which has far more room and is paid by the month.
 
 The server slows down a person or network that asks too often. That is a brake, not a wall: a determined attacker can still use up a day's free limit, or the 150 codes for new addresses. Then the tool, or signing up, stops for the rest of the day, and nothing leaks or gets lost. If it ever happens, add Cloudflare's bot check (Turnstile) to the sign-in.
 

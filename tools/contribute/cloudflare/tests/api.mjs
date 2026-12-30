@@ -288,6 +288,15 @@ try {
   assert.ok(!state.translate_closed.includes(pap(5)) && !state.review_closed.includes(pap(6)));
   await ana.ok(...answer(ana, "translate", 5, values("x")));
   pass("after two people who did not know a word, a third can still answer it");
+  step = "five people who do not know a word";
+  const five = await Promise.all(["Kai", "Lia", "Max", "Nia", "Oda", "Pim"].map((n) => join(n)));
+  for (const b of five.slice(0, 5)) await b.ok(...answer(b, "translate", 8, values("")));
+  await five[5].no(409, "full", ...answer(five[5], "translate", 8, values("x")));
+  assert.ok((await five[5].ok("GET", "/api/state")).translate_closed.includes(pap(8)));
+  await t.sql("update profiles set role = 'maintainer' where id = ?", five[5].me.id);
+  assert.deepEqual((await five[5].ok("GET", "/api/state")).board_items.filter((x) => x.item === pap(8)), [{ kind: "translate", item: pap(8), can: true }]);
+  await t.sql("delete from logins where id in (select value from json_each(?))", JSON.stringify(five.map((b) => b.me.id)));
+  pass("after five answers of any kind a word is closed and goes to the board");
 
   step = "two people at the same moment";
   const crowd = await Promise.all(["Fae", "Gio", "Hana", "Ivo", "Jo"].map((n) => join(n)));
