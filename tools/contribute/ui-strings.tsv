@@ -218,8 +218,6 @@ common.loading	Loading…	Ta carga…	draft
 error.load_title	Couldn't load	Nos no por a carga	draft
 error.load_body	Check your connection and try again.	Controla bo conexion y purba atrobe.	draft
 offline.load	You're offline. Connect to the internet and try again.	Bo no tin conexion. Conecta cu internet y purba atrobe.	draft
-error.config_title	Not connected yet	No ta conecta ainda	draft
-error.config	This copy of the tool is not connected to its database. The maintainers have been told how to set it up.	E herment aki no ta conecta cu su base di dato ainda.	draft
 error.storage_live	This browser does not keep data, so you will have to sign in again next time.	E browser aki no ta warda dato. Bo mester drenta atrobe otro biaha.	draft
 offline.banner_live	You're offline. What you write is kept in this tab: save it when you're back online.	Bo no tin conexion. Loke bo skirbi ta keda riba e pantaya: warda esaki ora bo tin conexion atrobe.	draft
 error.quicker_title	Someone else was first	Un otro persona tabata prome	draft

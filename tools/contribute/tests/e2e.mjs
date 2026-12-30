@@ -1,14 +1,14 @@
 // The whole contribution tool, from sign-in to the weekly pull request, as
-// three teachers and a board member would use it. Real database rules, real
-// browser, and on the way the things that go wrong in a classroom: a paused
-// database, a lost connection, a lost reply, a sign-in that expired, two
-// people on the same word, and somebody who does not want to be named.
+// three teachers and a board member would use it. Our real server and database in
+// Cloudflare's own engine, a real browser, and on the way the things that go wrong
+// in a classroom: a tool that is down, a lost connection, a lost reply, a sign-in
+// that expired, two people on the same word, and somebody who does not want to be
+// named.
 //
-//   node tools/contribute/tests/e2e.mjs path/to/supabase.js
+//   (cd tools/contribute/cloudflare && npm ci --ignore-scripts)
+//   node tools/contribute/tests/e2e.mjs
 //
-// The path is the browser build of supabase-js that the site uses
-// (build_site.py --live --vendor writes it to vendor/). See server.mjs and
-// browser.mjs for what else it needs.
+// browser.mjs says which browser it uses.
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -17,16 +17,16 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch } from "./browser.mjs";
-import { CODE, SECRET, startServer } from "./server.mjs";
+import { ACCOUNT, TOKEN, startServer } from "./server.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
-const server = await startServer({ library: path.resolve(process.argv[2] || "vendor/supabase.js") });
+const server = await startServer();
 const browser = await launch();
 const people = [];
 let step = "";
 setTimeout(() => { console.error("FAIL while " + step + ": the run took more than two minutes"); process.exit(1); }, 120000).unref();
 const pass = (what) => console.log("PASS: " + what);
-const count = async (sql) => Number(await server.run(sql));
+const count = (sql) => server.one(sql);
 
 async function open(who, size) {
   const p = await browser.person(who, server.url + "/index.html", size);
@@ -38,7 +38,7 @@ async function signIn(p, email) {
   await p.type("#onb-email", email);
   await p.click("Send me a code");
   await p.until("document.querySelectorAll('.code-box').length === 6", "the code boxes");
-  await p.type(".code-box", CODE);        // the phone's keyboard puts the whole code in the first box
+  await p.type(".code-box", server.codeFor(email));   // the phone's keyboard puts the whole code in the first box
 }
 
 async function join(p, email, name, { named = true } = {}) {
@@ -67,25 +67,33 @@ const answerReview = async (p, verdicts) => { for (const [lang, v] of Object.ent
 try {
   step = "signing in while the database is down";
   const ana = await open("Ana");
-  await ana.click("Get started");
-  server.down = true;
-  await ana.type("#onb-email", "ana@example.org");
-  await ana.click("Send me a code");
-  await ana.sees("Your address is fine: the tool itself is down");
+  await ana.sees("Get started");
+  const askCode = async (goesWrong, hears) => {
+    await ana.reload();
+    await ana.click("Get started");
+    await ana.type("#onb-email", "ana@example.org");
+    await goesWrong();
+    await ana.click("Send me a code");
+    await ana.sees(hears);
+  };
+  await askCode(() => { server.down = true; }, "Your address is fine: the tool itself is down");
   server.down = false;
-  server.codeError = [429, { code: "over_email_send_rate_limit", error_code: "over_email_send_rate_limit", msg: "email rate limit exceeded" }];
-  await ana.click("Send me a code");
-  await ana.sees("try again in an hour");
+  await askCode(() => { server.mail.refuse = [401, { code: "unauthorized", message: "no" }]; }, "Your address is fine: the tool itself is down");
+  server.mail.refuse = null;
+  await askCode(async () => { for (let i = 0; i < 250; i++) await server.sql("insert into sends (email_hash, network_hash, at) values (?, ?, ?)", "e" + i, "n" + i, new Date(Date.now() - 7200000).toISOString()); },
+    "try again in an hour");
+  await server.sql("delete from sends");
   await ana.reload();
-  pass("a paused database and a full mail quota are not blamed on the person's address");
+  pass("a tool that is down, a mail service that refuses and a full day of emails are not blamed on the person's address");
 
   step = "three teachers and a board member join";
   const [ben, cleo, dina] = await Promise.all([open("Ben"), open("Cleo"), open("Dina", "laptop")]);
   await Promise.all([join(ana, "ana@example.org", "Ana Croes"), join(ben, "ben@example.org", "Ben Geheim", { named: false }),
                      join(cleo, "cleo@example.org", "Cleo Maduro"), join(dina, "dina@example.org", "Dina Board")]);
-  await server.run("update public.profiles set role = 'board', github = 'dina-gh' where credit_name = 'Dina Board'");
-  assert.equal(await count("select count(*) from public.profiles where handle ~ '^contributor-[0-9]+$'"), 4);
-  pass("a code filled in by the phone's keyboard signs people in, and nobody's handle is their name");
+  await server.sql("update profiles set role = 'board', github = 'dina-gh' where credit_name = 'Dina Board'");
+  assert.equal(await count("select count(*) from profiles where handle glob 'contributor-[0-9]'"), 4);
+  assert.equal(await ana.js("document.cookie + JSON.stringify(localStorage) + JSON.stringify(sessionStorage)").then((x) => /[0-9a-f]{64}|example\.org/.test(x)), false);
+  pass("a code filled in by the phone's keyboard signs people in, nobody's handle is their name, and the page itself cannot read the sign-in");
 
   step = "losing the connection while writing";
   await task(ana, "sentences", "#pap-text");
@@ -117,7 +125,7 @@ try {
   await ana.sees("Couldn't save");
   await ana.click("Try again", ".sheet");
   await ana.sees("already saved the first time");
-  assert.equal(await count("select count(*) from public.translations"), 1);
+  assert.equal(await count("select count(*) from translations"), 1);
   await goOn(ana);
   pass("after a lost reply, trying again saves the sentence once and says so");
 
@@ -125,7 +133,8 @@ try {
   await task(ben, "sentences", "#pap-text");
   const benPrompt = await promptOnScreen(ben);
   await ben.type("#pap-text", "Mi ta bay cas");
-  server.signedOut.add(await server.run("select id from auth.users where email = 'ben@example.org'"));
+  await server.signOutEverywhere("ben@example.org");
+  await server.sql("delete from sends");                 // Ben's first code was less than a minute ago
   await ben.click("Check", ".actionbar");
   await ben.sees("Please sign in again");
   await ben.click("Sign in with your email", ".sheet");
@@ -223,7 +232,7 @@ try {
     await dina.click("Continue", ".sheet");
     await dina.until(`(document.querySelectorAll('.queue-row').length || 0) === ${left - 1}`, "one item less");
   }
-  assert.equal(await count("select count(*) from public.decisions"), 4);
+  assert.equal(await count("select count(*) from decisions"), 4);
   pass("the board member decides everything");
 
   step = "changing a name";
@@ -232,23 +241,38 @@ try {
   await cleo.click("Save", ".inline-save");
   await cleo.until("document.querySelector('.profile h2').innerText === 'Cleo Maduro-Geerman'", "the new name");
   await cleo.sees("contact@example.org");
-  assert.equal(await count("select count(*) from public.profiles where credit_name = 'Cleo Maduro-Geerman'"), 1);
+  assert.equal(await count("select count(*) from profiles where credit_name = 'Cleo Maduro-Geerman'"), 1);
   pass("people can correct their name, and find an address to write to");
 
   step = "an account that is switched off";
-  await server.run("update public.profiles set disabled = true where credit_name = 'Cleo Maduro-Geerman'");
+  await server.sql("update profiles set disabled = 1 where credit_name = 'Cleo Maduro-Geerman'");
   await cleo.reload();
   await cleo.sees("This account is switched off");
   pass("somebody whose account is switched off is told so");
 
   step = "opening the site while the database is down";
-  server.down = true;
-  await ana.reload();
-  await ana.sees("The tool is not working right now", 15000);
+  for (const how of [true, "database"]) {
+    server.down = how;
+    await ana.reload();
+    await ana.sees("The tool is not working right now", 15000);
+  }
   server.down = false;
   await ana.click("Try again");
   await ana.sees("Rate sentences");
   pass("the start screen says the tool is down, and Try again works once it is back");
+
+  step = "signing out";
+  server.down = true;
+  await ana.js("location.hash = '#/account'");
+  await ana.click("Sign out");
+  await ana.sees("our database does not answer");
+  assert.ok(await ana.js("location.hash === '#/account'"));
+  server.down = false;
+  await ana.click("Sign out");
+  await ana.sees("Get started");
+  await ana.reload();
+  await ana.sees("Get started");
+  pass("signing out works, and says so when it could not");
 
   for (const p of people) assert.deepEqual(p.errors, [], p.who + " had errors in the browser");
   pass("no errors in any browser");
@@ -259,13 +283,13 @@ try {
     const copy = path.join(work, "repo");
     mkdirSync(copy);
     cpSync(REPO, copy, { recursive: true, filter: (f) => ![".git", "node_modules", "_site", "crops", "dist"].includes(path.basename(f)) });
-    const py = (...args) => execFileSync("python3", args, { cwd: copy, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"],
-      env: { ...process.env, SUPABASE_URL: server.url, SUPABASE_SECRET_KEY: SECRET } });
-    // The server lives in this process, so the call that talks to it must not block it.
+    const py = (...args) => execFileSync("python3", args, { cwd: copy, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+    // The server lives in this process, so a call that talks to it must not block it.
     const { execFile } = await import("node:child_process");
     const { promisify } = await import("node:util");
-    await promisify(execFile)("python3", ["tools/apply_contributions.py", "fetch", "--out", "../snapshot.json"], { cwd: copy,
-      env: { ...process.env, SUPABASE_URL: server.url, SUPABASE_SECRET_KEY: SECRET } });
+    const sync = async (...args) => (await promisify(execFile)("python3", ["tools/apply_contributions.py", ...args], { cwd: copy,
+      env: { ...process.env, CLOUDFLARE_API_BASE_URL: server.url + "/client/v4", CLOUDFLARE_ACCOUNT_ID: ACCOUNT, CLOUDFLARE_API_TOKEN: TOKEN } })).stdout;
+    await sync("fetch", "--out", "../snapshot.json");
     process.stdout.write(py("tools/apply_contributions.py", "apply", "--snapshot", "../snapshot.json", "--date", "2026-01-05", "--summary", "../pr.md", "--ids", "../ids.json"));
     py("tools/build_pages.py");
     const gauntlet = py("tools/validate.py");
@@ -277,6 +301,11 @@ try {
     assert.ok(credits.includes("Ana Croes") && !/geheim/i.test(credits + pairs + body), "Ana is named, Ben is not");
     const words = execFileSync("grep", ["-rh", "-E", `^(${word}|${unknown})\t`, path.join(copy, "lexicon/words")], { encoding: "utf8" });
     assert.ok(words.includes("palabra corregida") && words.includes("to test"));
+    const pr = "https://github.com/ARUBAGOV33/papiamento/pull/999";
+    assert.match(await sync("mark-exported", "--ids", "../ids.json", "--pr-url", pr), /marked 4 decision/);
+    assert.equal(await count(`select count(*) from decisions where exported_in = '${pr}' and exported_at is not null`), 4);
+    assert.match(await sync("fetch", "--out", "../again.json"), /fetched 0 unexported/);
+    assert.ok(!/@example/.test(read("snapshot.json")), "no email address leaves the database");
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -288,6 +317,6 @@ try {
   process.exitCode = 1;
 } finally {
   await browser.close();
-  server.close();
+  await server.close();
 }
 process.exit();

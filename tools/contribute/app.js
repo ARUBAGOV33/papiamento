@@ -10,10 +10,9 @@
 // Two backends, chosen by config.js:
 // - demo (the prototype): everything stays in this browser (localStorage) and
 //   can be exported as JSON. No network calls.
-// - live (the published site): sign-in by emailed code and the database in
-//   Supabase, through supabase-js. The database's access rules
-//   (supabase/001_contribute.sql) decide what each person may read or write;
-//   this file only shows it.
+// - live (the published site): sign-in by emailed code, and our own small server
+//   and database on Cloudflare (cloudflare/). The server decides what each
+//   person may read or write (cloudflare/src/tool.mjs); this file only shows it.
 
 (function () {
   "use strict";
@@ -43,6 +42,7 @@
   var DRAFTS_KEY = "pap-contrib-drafts-v1"; // what is typed but not saved yet, in this browser tab only
   var RESEND_SECONDS = 60;
   var TIMEOUT_MS = CONFIG.timeoutMs || 20000; // a request without an answer counts as failed, so no button spins forever
+  var REFRESH_MS = 60000;                  // how often to ask what other people have done meanwhile
   var SPREAD = 20;                         // people working side by side start among the first 20, not all on the same word
 
   var storageBlocked = false;
@@ -51,11 +51,11 @@
 
   // Live backend state. status: loading, error, signed_out, needs_profile, ready.
   var live = {
-    status: "loading", error: null, client: null, user: null,
-    qs: null,                       // queue_state(): ids and counts only
+    status: "loading", error: null, user: null,
+    qs: null,                       // api/state: ids and counts only
     closed: { review: new Set(), translate: new Set() },
     promptN: {},                    // prompt id -> number of sentences written for it
-    rateList: [],                   // rate_queue(): sentences to rate, without authors
+    rateList: [],                   // sentences to rate, without authors
     credits: null, creditsError: false
   };
 
@@ -302,7 +302,7 @@
     return null;
   }
 
-  // Live, a contributor cannot read other people's answers: queue_state()
+  // Live, a contributor cannot read other people's answers: the server
   // lists the words closed to them (two answers, a decision, or their own).
   function openForMe(kind, item) {
     if (LIVE) return !live.closed[kind].has(item);
@@ -349,7 +349,7 @@
     return state.ratings.filter(function (r) { return r.translation === trId; });
   }
 
-  // Live: rate_queue() returns other people's sentences without their authors.
+  // Live: the server gives other people's sentences without their authors.
   function rateQueue() {
     if (LIVE) {
       var rated = new Set(state.ratings.filter(function (r) { return r.by === state.current; }).map(function (r) { return r.translation; }));
@@ -379,14 +379,20 @@
   }
 
   // ------------------------------------------------------------ live: reading
-  // Rows come from the database through the access rules. Every value is
+  // Rows come from our server, which checks who may see them. Every value is
   // shaped here before a screen uses it, and screens only ever set text, never
   // HTML, so nothing in a row can change the page.
 
   function str(v) { return typeof v === "string" ? v : ""; }
 
+  // Answers, warnings and decisions are JSON in the database, and come as such.
+  function json(v) {
+    try { v = JSON.parse(v); } catch (e) { return null; }
+    return v && typeof v === "object" ? v : null;
+  }
+
   function fromAnswer(r) {
-    var b = r.body && typeof r.body === "object" ? r.body : {};
+    var b = json(r.body) || {};
     var a = { id: r.id, kind: r.kind, item: r.ref, by: r.person_id, at: r.created_at, comment: str(r.comment) };
     if (r.kind === "review") {
       a.verdicts = {};
@@ -409,7 +415,7 @@
   }
 
   function fromTranslation(r) {
-    return { id: r.id, prompt: r.prompt_ref, by: r.person_id, at: r.created_at, text: str(r.text), flags_kept: fromFlags(r.flags_kept), fix_of: r.fix_of };
+    return { id: r.id, prompt: r.prompt_ref, by: r.person_id, at: r.created_at, text: str(r.text), flags_kept: fromFlags(json(r.flags_kept)), fix_of: r.fix_of };
   }
 
   function fromRating(r) {
@@ -421,7 +427,7 @@
   // words {en: {value, from}, ...}, from = "machine", "board" or person ids;
   // sentences {text, from, translation_id}.
   function fromDecision(r) {
-    var v = r.value && typeof r.value === "object" ? r.value : null;
+    var v = json(r.value);
     var values = null;
     if (v && r.kind === "sentence") values = { pap: { value: str(v.text), from: v.from, translation: v.translation_id || null } };
     else if (v) {
@@ -447,37 +453,31 @@
     var mine = live.user && r.id === live.user.id;
     return { id: r.id, name: str(r.credit_name) || r.handle, handle: r.handle, role: r.occupation, school: str(r.school),
              credit: r.credit !== false, github: str(r.github), db_role: r.role, consent_version: r.consent_version,
-             // Whether I do the board's work comes from the database (maintainers only while the board is small).
+             // Whether I do the board's work comes from the server (maintainers only while the board is small).
              board: mine ? !!(live.qs && live.qs.board) : r.role === "board" };
   }
 
-  function db(query) {
-    return Promise.resolve(query).then(function (res) {
-      if (!res.error) return res.data;
-      // The database part of supabase-js gives the HTTP status next to the error, not in it.
-      if (res.error.status == null && res.status) { try { res.error.status = res.status; } catch (e) { /* read-only */ } }
-      throw res.error;
-    });
-  }
-
-  // Every request to the database goes through here, so each one ends in time.
-  function fetchInTime(url, options) {
+  // One request to our server. It gives the answer, or fails with {status, code}:
+  // the code is the server's reason to refuse (cloudflare/src/worker.mjs), and is
+  // empty when it was not our server that answered. Each one ends in time.
+  function ask(method, address, body) {
     var stop = new AbortController();
     var timer = setTimeout(function () { stop.abort(); }, TIMEOUT_MS);
-    return window.fetch(url, Object.assign({}, options, { signal: stop.signal }))
-      .finally(function () { clearTimeout(timer); });
+    var options = { method: method, signal: stop.signal, cache: "no-store" };
+    if (method !== "GET") { options.headers = { "content-type": "application/json" }; options.body = JSON.stringify(body || {}); }
+    return window.fetch("api/" + address, options).then(function (res) {
+      return res.json().then(function (data) {
+        if (res.ok) return data;
+        throw { status: res.status, code: str(data && data.error) };
+      }, function () { throw { status: res.status, code: "" }; });
+    }).finally(function () { clearTimeout(timer); });
   }
 
-  // No answer from the database, or an answer that it is broken: nothing the person did.
-  function noAnswer(e) {
-    var code = String((e && e.code) || "");
-    if (/^(PGRST00|53|57P)/.test(code)) return true;            // the database is starting, full or closing
-    if (/^([0-9A-Z]{5}|PGRST\d+)$/.test(code)) return false;    // it did answer: a refusal
-    return !e || !e.status || e.status >= 500;
-  }
+  // No answer, or an answer that the tool is broken: nothing the person did.
+  function noAnswer(e) { return !e || !e.code || e.status >= 500; }
 
   // Is it this device's connection, or the tool? The page's own address answers
-  // as long as the device is online, also when the database is down.
+  // as long as the device is online, also when the server or the database is down.
   function whatIsDown() {
     if (!navigator.onLine) return Promise.resolve("offline");
     return window.fetch("config.js", { method: "HEAD", cache: "no-store" })
@@ -488,146 +488,106 @@
     return whatIsDown().then(function (what) { live.status = "error"; live.error = what; render(); });
   }
 
-  // The API returns at most 1000 rows per request.
-  function selectAll(table, filter) {
-    var rows = [];
-    function page(from) {
-      var q = live.client.from(table).select("*").order(table === "profiles" ? "handle" : "id").range(from, from + 999);
-      if (filter) q = filter(q);
-      return db(q).then(function (data) { rows = rows.concat(data || []); return data && data.length === 1000 ? page(from + 1000) : rows; });
-    }
-    return page(0);
-  }
-
   function loadQueue() {
-    return db(live.client.rpc("queue_state")).then(function (qs) {
-      qs = qs || {};
+    return ask("GET", "state").then(function (qs) {
       live.qs = qs;
       live.queueAt = Date.now();
+      live.saved = false;
       live.closed = { review: new Set(qs.review_closed || []), translate: new Set(qs.translate_closed || []) };
-      live.promptN = {};
-      (qs.prompts || []).forEach(function (p) { live.promptN[p.ref] = p.n; });
-    });
-  }
-
-  // Other people go on answering while this page is open, so the home screen
-  // looks again now and then. Without an answer it keeps what it had.
-  function refreshHome() {
-    if (!LIVE || live.queueBusy || Date.now() - (live.queueAt || 0) < 20000) return;
-    live.queueBusy = true;
-    Promise.all([loadQueue(), loadRateList()]).then(function () {
-      if (route().name === "home" && !document.querySelector(".sheet")) render();
-    }, function () {}).then(function () { live.queueBusy = false; });
-  }
-
-  function loadRateList() {
-    return db(live.client.rpc("rate_queue", { p_limit: 50 })).then(function (rows) {
-      live.rateList = (rows || []).map(function (r) {
-        return { id: r.id, prompt: r.prompt_ref, text: str(r.text), flags_kept: fromFlags(r.flags_kept), by: null };
+      live.promptN = qs.prompts || {};
+      live.rateList = (qs.rate || []).map(function (r) {
+        return { id: r.id, prompt: r.prompt_ref, text: str(r.text), flags_kept: fromFlags(json(r.flags_kept)), by: null };
       });
     });
   }
 
+  // Other people go on answering while this page is open, so the home screen and
+  // the board's list look again now and then, and sooner when I saved something.
+  // Without an answer they keep what they had, and so does a page I went to meanwhile.
+  function lookAgain(load) {
+    if (!LIVE || live.queueBusy || Date.now() - (live.queueAt || 0) < (live.saved ? REFRESH_MS / 4 : REFRESH_MS)) return;
+    var at = location.hash;
+    live.queueBusy = true;
+    load().then(function () {
+      if (location.hash === at && !document.querySelector(".sheet")) render();
+    }, function () {}).then(function () { live.queueBusy = false; });
+  }
+
   // Everything the screens need. A contributor gets their own rows; the board
-  // (as the database decides) gets everyone's, without emails.
+  // (as the server decides) gets everyone's, without emails.
   function loadData() {
     return loadQueue().then(function () {
-      var uid = live.user.id;
-      var all = !!live.qs.board;
-      var mine = function (q) { return q.eq("person_id", uid); };
-      return Promise.all([
-        selectAll("profiles", all ? null : function (q) { return q.eq("id", uid); }),
-        selectAll("answers", all ? null : mine),
-        selectAll("translations", all ? null : mine),
-        selectAll("ratings", all ? null : mine),
-        all ? selectAll("decisions") : [],
-        loadRateList()
-      ]);
-    }).then(function (r) {
-      var people = r[0].map(fromProfile);
-      if (!people.some(function (p) { return p.id === live.user.id; })) {
+      live.user = { id: live.qs.me ? live.qs.me.id : null };
+      if (!live.qs.me) {
         live.status = "needs_profile";
         state.people = []; state.current = null;
         return;
       }
-      state.people = people;
-      state.current = live.user.id;
-      state.answers = r[1].map(fromAnswer);
-      state.translations = r[2].map(fromTranslation);
-      state.ratings = r[3].map(fromRating);
-      state.decisions = r[4].map(fromDecision);
-      live.status = "ready";
+      return loadWork().then(function (r) {
+        state.people = r.people.map(fromProfile);
+        state.current = live.user.id;
+        state.answers = r.answers.map(fromAnswer);
+        state.translations = r.translations.map(fromTranslation);
+        state.ratings = r.ratings.map(fromRating);
+        state.decisions = r.decisions.map(fromDecision);
+        live.status = "ready";
+      });
     });
+  }
+
+  // The rows come in pages: each asks for what comes after the last one it has.
+  function loadWork() {
+    var all = { answers: [], translations: [], ratings: [], decisions: [], people: [] };
+    var tables = ["answers", "translations", "ratings", "decisions"];
+    function page() {
+      var after = tables.map(function (t) { return t + "=" + (all[t].length ? all[t][all[t].length - 1].id : 0); });
+      return ask("GET", "work?" + after.join("&")).then(function (r) {
+        tables.forEach(function (t) { all[t] = all[t].concat(r[t]); });
+        all.people = r.people;
+        return r.more ? page() : all;
+      });
+    }
+    return page();
   }
 
   function loadCredits() {
     live.creditsError = false;
     live.creditsLoading = true;
-    return db(live.client.rpc("credits")).then(function (rows) {
-      live.credits = rows || []; live.creditsAt = Date.now();
+    return ask("GET", "credits").then(function (r) {
+      live.credits = r.credits; live.creditsAt = Date.now();
     }, function () { live.creditsError = true; }).then(function () {
       live.creditsLoading = false;
       if (route().name === "credits") render();
     });
   }
 
-  // After a write the database has accepted: reload, but a failed reload must
-  // not turn the saved answer into an error.
-  function refreshAfterWrite() {
-    return loadData().catch(function () {});
+  // After a write the server has accepted, the saved row is already on the screen.
+  // What other people did is asked again after a while, or now when it matters.
+  // If that fails, the saved answer must not turn into an error.
+  function refreshAfterWrite(now) {
+    if (!now && Date.now() - live.queueAt < REFRESH_MS) return Promise.resolve();
+    return loadQueue().catch(function () {});
   }
 
-  function loadScript(src) {
-    if (window.supabase && window.supabase.createClient) return Promise.resolve();
-    return new Promise(function (resolve, reject) {
-      var s = document.createElement("script");
-      s.src = src;
-      s.onload = function () { window.supabase && window.supabase.createClient ? resolve() : reject(new Error("supabase-js")); };
-      s.onerror = function () { s.remove(); reject(new Error("supabase-js")); };
-      document.head.appendChild(s);
-    });
-  }
-
+  // The sign-in is a cookie this page cannot read, so only the server knows.
   function startLive() {
     live.status = "loading"; live.error = null;
     render();
-    if (!CONFIG.supabaseUrl || !CONFIG.supabaseKey || !CONFIG.supabaseJs) { live.status = "error"; live.error = "config"; render(); return; }
-    loadScript(CONFIG.supabaseJs).then(function () {
-      if (!live.client) {
-        live.client = window.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {
-          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "pap-contrib-auth" },
-          global: { fetch: fetchInTime }
-        });
-        live.client.auth.onAuthStateChange(function (event) {
-          if (event !== "SIGNED_OUT") return;
-          var expired = !!live.user && !live.leaving;
-          signedOut();
-          if (expired) toast(t("error.session_body"), "info");
-        });
-      }
-      return live.client.auth.getSession();
-    }).then(function (res) {
-      if (res && res.error && noAnswer(res.error)) throw res.error;   // could not renew the sign-in: not signed out
-      var s = res && res.data && res.data.session;
-      if (!s) { live.status = "signed_out"; render(); return; }
-      live.user = s.user;
-      return loadData().then(function () {
-        if (live.status === "needs_profile") session.onb.step = 3;
-        render();
-      });
+    loadData().then(function () {
+      if (live.status === "needs_profile") session.onb.step = 3;
+      render();
     }).catch(function (err) {
-      if (isExpired(err)) { signedOut(); return; }
-      loadFailed();
+      if (!isExpired(err)) { loadFailed(); return; }
+      live.status = "signed_out";
+      render();
     });
   }
 
-  function isExpired(e) {
-    return !!e && (e.status === 401 || /^PGRST30/.test(e.code || "") || /JWT|refresh.token/i.test(e.message || ""));
-  }
+  function isExpired(e) { return !!e && e.code === "signed_out"; }
 
   function signedOut() {
     if (live.status === "signed_out" && !live.user) return;
-    live.user = null; live.qs = null; live.leaving = false; live.rateList = []; live.credits = null;
+    live.user = null; live.qs = null; live.rateList = []; live.credits = null;
     live.closed = { review: new Set(), translate: new Set() }; live.promptN = {};
     var prefs = { ui_lang: state.ui_lang, show_unknown: state.show_unknown };
     state = Object.assign(blank(), prefs);
@@ -636,31 +596,30 @@
     go("onboarding");
   }
 
-  // The button on the Account page. A sign-in that expired goes through
-  // signedOut() alone, so what was typed is still there after signing in again.
-  function signOut(btn, expired) {
+  // The button on the Account page. Without an answer from the server somebody is
+  // still signed in, and on a shared phone they must know.
+  function signOut(btn) {
     var restore = busy(btn, t("common.loading"));
-    if (!expired) { dropForms(); live.leaving = true; }
-    live.client.auth.signOut({ scope: "local" }).then(function () { restore(); signedOut(); }, function () { restore(); signedOut(); });
+    ask("DELETE", "session").then(function () { restore(); dropForms(); signedOut(); }, function () {
+      whatIsDown().then(function (what) { restore(); toast(t(what === "down" ? "error.down_load" : "offline.load"), "bad"); });
+    });
   }
 
   // --------------------------------------------------------------- writing
-  // Demo: change the state in this browser. Live: write to the database
-  // first; the screens change only once it has accepted (persist() reloads).
+  // Demo: change the state in this browser. Live: send it to the server first; the
+  // screens change only once it has accepted. When an earlier try did arrive and
+  // only the reply got lost, the server says so (saved_before) instead of refusing.
 
   // Someone else gave the second answer or rating first, or the board decided.
-  function tooLate(e) { return !!e && (e.hint === "full" || e.hint === "decided" || e.code === "23505"); }
+  function tooLate(e) { return !!e && ["full", "decided", "already"].indexOf(e.code) >= 0; }
 
-  // "Too late" can also mean that my own answer arrived the first time and only
-  // the reply got lost. Then look it up: if it is there, it is saved.
-  function unlessMine(err, table, where) {
-    if (!tooLate(err)) throw err;
-    var q = live.client.from(table).select("id").eq(table === "decisions" ? "board_id" : "person_id", live.user.id);
-    Object.keys(where).forEach(function (k) { q = q.eq(k, where[k]); });
-    return db(q.limit(1)).then(function (rows) {
-      if (!rows || !rows.length) throw err;
-      return "saved_before";
-    });
+  function saved(table, shape) {
+    return function (r) {
+      var row = shape(r.row);
+      live.saved = true;
+      if (!state[table].some(function (x) { return x.id === row.id; })) state[table].push(row);
+      return r.saved_before ? "saved_before" : undefined;
+    };
   }
 
   function after(result, fn) { return result && typeof result.then === "function" ? result.then(fn) : fn(); }
@@ -670,12 +629,9 @@
       state.answers.push(Object.assign({ id: newId("ans"), kind: kind, item: item, by: state.current, at: now() }, body, { comment: comment }));
       return;
     }
-    return db(live.client.from("answers").insert({ kind: kind, ref: item, body: body, comment: comment }).select().single())
-      .then(function (row) { state.answers.push(fromAnswer(row)); live.closed[kind].add(item); },
-            function (err) {
-              if (tooLate(err)) live.closed[kind].add(item);
-              return unlessMine(err, "answers", { kind: kind, ref: item });
-            });
+    return ask("POST", "answers", { kind: kind, ref: item, body: body, comment: comment }).then(saved("answers", fromAnswer))
+      .then(function (before) { live.closed[kind].add(item); return before; },
+            function (err) { if (tooLate(err)) live.closed[kind].add(item); throw err; });
   }
 
   function saveTranslation(promptId, text, kept) {
@@ -683,13 +639,12 @@
       state.translations.push({ id: newId("tr"), prompt: promptId, by: state.current, at: now(), text: text, flags_kept: kept, fix_of: null });
       return;
     }
-    return db(live.client.from("translations").insert({ prompt_ref: promptId, text: text, flags_kept: kept }).select().single())
-      .then(function (row) { state.translations.push(fromTranslation(row)); live.promptN[promptId] = (live.promptN[promptId] || 0) + 1; },
-            function (err) { return unlessMine(err, "translations", { prompt_ref: promptId, text: text }); });
+    return ask("POST", "translations", { prompt_ref: promptId, text: text, flags_kept: kept }).then(saved("translations", fromTranslation))
+      .then(function (before) { live.promptN[promptId] = (live.promptN[promptId] || 0) + 1; return before; });
   }
 
-  // A rating and its corrected version are saved together (rate_sentence):
-  // if the rating is refused, the correction is not kept either.
+  // A rating and its corrected version are saved together: if the rating
+  // is refused, the correction is not kept either.
   function saveRating(tr, verdict, fixText, kept, comment) {
     if (!LIVE) {
       var fixId = null;
@@ -700,13 +655,11 @@
       state.ratings.push({ id: newId("rat"), translation: tr.id, by: state.current, at: now(), verdict: verdict, fix_translation: fixId, comment: comment });
       return;
     }
-    return db(live.client.rpc("rate_sentence", { p_translation: tr.id, p_verdict: verdict, p_fix_text: verdict === "fix" ? fixText : null,
-                                                  p_fix_flags: kept || [], p_comment: comment }))
-      .then(function (id) {
-        state.ratings.push({ id: id, translation: tr.id, by: state.current, at: now(), verdict: verdict, fix_translation: null, comment: comment });
-      }, function (err) {
+    return ask("POST", "ratings", { translation_id: tr.id, verdict: verdict, fix_text: verdict === "fix" ? fixText : null, fix_flags: kept || [], comment: comment })
+      .then(saved("ratings", fromRating))
+      .then(null, function (err) {
         if (tooLate(err)) live.rateList = live.rateList.filter(function (x) { return x.id !== tr.id; });
-        return unlessMine(err, "ratings", { translation_id: tr.id });
+        throw err;
       });
   }
 
@@ -720,11 +673,7 @@
     }
     var row = { kind: x.kind, outcome: outcome, value: toDecisionValue(x.kind, values), note: "" };
     if (x.kind === "sentence") row.translation_id = x.item; else row.word_ref = x.item;
-    return db(live.client.from("decisions").insert(row).select().single())
-      .then(function (r) { state.decisions.push(fromDecision(r)); },
-            function (err) {
-              return unlessMine(err, "decisions", x.kind === "sentence" ? { translation_id: x.item } : { kind: x.kind, word_ref: x.item });
-            });
+    return ask("POST", "decisions", row).then(saved("decisions", fromDecision));
   }
 
   function undoDecision(d) {
@@ -733,11 +682,10 @@
       save();
       return Promise.resolve();
     }
-    // The access rules delete only the board member's own decision before it is exported.
-    return db(live.client.from("decisions").delete().eq("id", d.id).select()).then(function (rows) {
-      if (!rows || !rows.length) throw { code: "42501" };
+    // The server deletes only the board member's own decision, before it is exported.
+    return ask("DELETE", "decisions?id=" + d.id).then(function () {
       state.decisions = state.decisions.filter(function (x) { return x.id !== d.id; });
-      return refreshAfterWrite();
+      return refreshAfterWrite(true);
     });
   }
 
@@ -879,11 +827,11 @@
       body = el("div", { class: "gate", role: "status", "aria-live": "polite" },
         el("span", { class: "spinner big", "aria-hidden": "true" }), el("p", { class: "muted" }, t("common.loading")));
     } else {
-      var kind = live.error;   // config, offline or down
+      var kind = live.error;   // offline or down
       body = el("div", { class: "gate" }, emptyState(kind === "offline" ? "wifioff" : "alert",
-        t(kind === "config" ? "error.config_title" : kind === "offline" ? "error.load_title" : "error.down_title"),
-        t(kind === "config" ? "error.config" : kind === "offline" ? "offline.load" : "error.down_load"),
-        [kind === "config" ? null : button(t("common.retry"), startLive, "primary"), contactLine()]));
+        t(kind === "offline" ? "error.load_title" : "error.down_title"),
+        t(kind === "offline" ? "offline.load" : "error.down_load"),
+        [button(t("common.retry"), startLive, "primary"), contactLine()]));
     }
     document.getElementById("app").replaceChildren(el("div", { class: "onb-col" }, el("main", { id: "main" }, body)));
     var b = document.querySelector(".gate .btn");
@@ -1089,21 +1037,21 @@
       showSheet({ tone: "warn", icon: "info", title: t("error.quicker_title"), body: el("p", null, t("error.quicker_body")),
         actions: [button(t("common.continue"), function (ev) {
           var restore = busy(ev.currentTarget, t("common.loading"));
-          refreshAfterWrite().then(function () { restore(); closeSheet(); session.stayOn = null; session.current = {}; render(); });
+          refreshAfterWrite(true).then(function () { restore(); closeSheet(); session.stayOn = null; session.current = {}; render(); });
         }, "primary block")] });
       return;
     }
     if (LIVE && isExpired(e)) {
       showSheet({ tone: "bad", icon: "user", title: t("error.session_title"), body: el("p", null, t("error.session_body")),
-        actions: [button(t("onb.email_title"), function (ev) { closeSheet(true); signOut(ev.currentTarget, true); }, "primary block")] });
+        actions: [button(t("onb.email_title"), function (ev) { closeSheet(true); signedOut(); }, "primary block")] });
       return;
     }
-    if (LIVE && e.hint === "daily_limit") {
+    if (LIVE && e.code === "daily_limit") {
       showSheet({ tone: "warn", icon: "info", title: t("error.limit_title"), dismissable: true, body: el("p", null, t("error.limit_body")),
         actions: [button(t("common.close"), closeSheet, "primary block")] });
       return;
     }
-    if (LIVE && e.code === "42501") {
+    if (LIVE && e.code === "not_allowed") {
       showSheet({ tone: "bad", icon: "alert", title: t("error.not_allowed_title"), dismissable: true, body: el("p", null, t("error.not_allowed")),
         actions: [button(t("common.close"), closeSheet, "primary block")] });
       return;
@@ -1228,19 +1176,15 @@
       [button(t("onb.get_started"), function () { o.step = 1; render(); }, "primary block")]);
   }
 
-  // Live: Supabase emails a 6-digit code (supabase/email-template.html).
-  function sendCode(email) {
-    if (!LIVE) return api();
-    return db(live.client.auth.signInWithOtp({ email: email, options: { shouldCreateUser: true } }));
-  }
+  // Live: the server emails a 6-digit code (cloudflare/src/signin.mjs).
+  function sendCode(email) { return LIVE ? ask("POST", "code", { email: email }) : api(); }
 
   // Why no code was sent. Only a refused address is the person's to correct.
   function codeError(err) {
     var e = err || {};
-    // Supabase answers 429 both to a second code within a minute ("... after 41
-    // seconds") and when the whole project has sent its emails for this hour.
-    if (e.status === 429) return Promise.resolve(/seconds/i.test(e.message || "") ? "error.code_wait" : "error.code_hour");
-    if (LIVE && !(e.status >= 400 && e.status < 500)) return whatIsDown().then(function (what) { return what === "down" ? "error.down_code" : "offline.load"; });
+    if (e.code === "code_wait") return Promise.resolve("error.code_wait");
+    if (e.code === "code_limit") return Promise.resolve("error.code_hour");
+    if (LIVE && e.code !== "bad_address") return whatIsDown().then(function (what) { return what === "down" ? "error.down_code" : "offline.load"; });
     return Promise.resolve("error.send_code");
   }
 
@@ -1313,9 +1257,8 @@
         return;
       }
       var verified = false;
-      db(live.client.auth.verifyOtp({ email: o.email, token: code, type: "email" })).then(function (data) {
+      ask("POST", "session", { email: o.email, code: code }).then(function () {
         verified = true;
-        live.user = (data && data.user) || (data && data.session && data.session.user);
         return loadData();
       }).then(function () {
         if (live.status === "ready") {
@@ -1326,7 +1269,7 @@
         } else { o.step = 3; render(); }
       }).catch(function (err) {
         if (verified) { loadFailed(); return; }
-        var wrong = err && (err.status === 400 || err.status === 401 || err.status === 403 || /expired|invalid|otp/i.test(err.message || ""));
+        var wrong = err && err.code === "code_wrong";
         (wrong ? Promise.resolve("error.code_wrong") : codeError(err)).then(function (msg) {
           checking = false; restore();
           if (wrong) row.setAttribute("aria-invalid", "true");
@@ -1370,7 +1313,7 @@
     var school = el("input", { type: "text", id: "onb-school", autocomplete: "organization", value: pr.school });
     var gh = el("input", { type: "text", id: "onb-gh", autocomplete: "off", value: pr.github, placeholder: "github-username", spellcheck: "false", autocapitalize: "off" });
     var ghRow = el("div", { class: "field", hidden: !pr.board }, el("label", { for: "onb-gh" }, t("consent.github")), gh);
-    // Live, a maintainer makes someone a board member in the database (supabase/README.md).
+    // Live, a maintainer makes someone a board member in the database (cloudflare/README.md).
     if (LIVE) pr.board = false;
     var board = el("input", { type: "checkbox", id: "onb-board", checked: pr.board,
       onchange: function () { ghRow.hidden = !board.checked; } });
@@ -1413,8 +1356,8 @@
       if (!lw.checked || !ls.checked) { fieldError(!lw.checked ? lw : ls, t("consent.need_boxes")); return; }
       persist(finishBtn, function () {
         if (LIVE) {
-          return db(live.client.rpc("create_profile", { p_name: pr.name, p_credit: credit.checked, p_school: pr.school,
-                                                         p_occupation: pr.role, p_consent_version: CONSENT_VERSION }));
+          return ask("POST", "profile", { name: pr.name, credit: credit.checked, school: pr.school, occupation: pr.role, consent_version: CONSENT_VERSION })
+            .then(function () { return loadData().catch(function () {}); });
         }
         var id = newId("person");
         state.people.push({
@@ -1453,7 +1396,7 @@
 
   function viewHome() {
     var p = me();
-    refreshHome();
+    lookAgain(loadQueue);
     var dates = myDates();
     var todayN = dates.filter(function (d) { return d === today(); }).length;
     var weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 6);
@@ -1907,10 +1850,10 @@
 
   // Words with their answers, and sentences with at least one rating. Built from
   // the answers, not the word list, so it stays quick with thousands of words.
-  // Live, the database says which undecided items are ready and which this
-  // person may decide (queue_state().board_items, from migration 002 on).
+  // Live, the server says which undecided items are ready and which this
+  // person may decide (board_items in api/state).
   function boardItems() {
-    var may = LIVE && live.qs && Array.isArray(live.qs.board_items) ? {} : null;
+    var may = LIVE && live.qs ? {} : null;
     if (may) live.qs.board_items.forEach(function (x) { may[x.kind + ":" + x.item] = x.can === true; });
     return allBoardItems().filter(function (x) {
       x.can = !involved(x) && (!may || may[itemKey(x)] === true);
@@ -2006,6 +1949,7 @@
     var list = session.boardTab === "open" ? open : closed;
     var selKey = args && args.length >= 2 ? args[0] + ":" + args[1] : null;
     var sel = selKey ? items.filter(function (x) { return itemKey(x) === selKey; })[0] : null;
+    if (!sel) lookAgain(loadData);
     var kindLabel = { review: t("board.words_review"), translate: t("board.words_translate"), sentence: t("board.sentences") };
     var kindIcon = { review: "book", translate: "languages", sentence: "chat" };
 
@@ -2378,7 +2322,7 @@
     var credit = el("input", { type: "checkbox", id: "acc-credit", checked: p.credit, onchange: function () {
       var want = credit.checked;
       credit.disabled = true;
-      db(live.client.from("profiles").update({ credit: want }).eq("id", p.id)).then(function () {
+      ask("PATCH", "profile", { credit: want }).then(function () {
         p.credit = want; credit.disabled = false; live.credits = null; toast(t("toast.saved"));
       }, function () {
         credit.checked = !want; credit.disabled = false; toast(t("error.save_title"), "bad");
@@ -2389,7 +2333,7 @@
       var want = Checker.normalise(name.value);
       if (!want) { fieldError(name, t("onb.name_need")); return; }
       var restore = busy(nameBtn);
-      db(live.client.from("profiles").update({ credit_name: want }).eq("id", p.id)).then(function () {
+      ask("PATCH", "profile", { credit_name: want }).then(function () {
         p.name = want; live.credits = null; render(); toast(t("toast.saved"));
       }, function (err) { restore(); failSheet(err, function () { nameBtn.click(); }); });
     });

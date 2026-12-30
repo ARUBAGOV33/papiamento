@@ -2,7 +2,7 @@
 """Bring review-board decisions from the contribution tool into the repo.
 
 The contribution tool (tools/contribute/) keeps answers, sentences, ratings and
-board decisions in its Supabase database. This script reads the decisions not
+board decisions in its database on Cloudflare (D1). This script reads the decisions not
 yet exported and writes them into the data files:
 
 - word decisions (review, translate): the en/nl/es cells, translated_by,
@@ -32,14 +32,15 @@ A decision counts as exported when its pull request opens. If that pull request
 is closed without merging, release-closed makes its decisions available again.
 
 Usage:
-    python3 tools/apply_contributions.py release-closed [--dry-run]           # needs SUPABASE_URL, SUPABASE_SECRET_KEY, GH_TOKEN
-    python3 tools/apply_contributions.py fetch --out snapshot.json            # needs SUPABASE_URL, SUPABASE_SECRET_KEY
+    python3 tools/apply_contributions.py release-closed [--dry-run]           # (*) and GH_TOKEN
+    python3 tools/apply_contributions.py fetch --out snapshot.json            # (*)
     python3 tools/apply_contributions.py apply --snapshot snapshot.json --dry-run
     python3 tools/apply_contributions.py apply --snapshot snapshot.json --summary pr-body.md --ids ids.json
-    python3 tools/apply_contributions.py mark-exported --ids ids.json --pr-url URL   # needs SUPABASE_URL, SUPABASE_SECRET_KEY
+    python3 tools/apply_contributions.py mark-exported --ids ids.json --pr-url URL   # (*)
 
-The secret key is read from the environment only, sent only to SUPABASE_URL,
-and never printed. Standard library only.
+(*) needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN. The token is read from
+the environment only, sent only to Cloudflare's own API, and never printed.
+Standard library only.
 """
 
 import argparse
@@ -136,28 +137,59 @@ def code(text):
     return "`%s`" % str(text).replace("`", "'")
 
 
-# --------------------------------------------------------------------------- Supabase
+# --------------------------------------------------------------------------- the tool's database
 
-def supabase(method, path, body=None):
-    url = os.environ.get("SUPABASE_URL", "").rstrip("/")
-    key = os.environ.get("SUPABASE_SECRET_KEY", "")
-    if not url or not key:
-        raise SystemExit("SUPABASE_URL and SUPABASE_SECRET_KEY must be set")
-    data = json.dumps(body).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(url + path, data=data, method=method)
-    req.add_header("apikey", key)
-    req.add_header("Authorization", "Bearer " + key)
+DATABASE = "papiamento"        # as in tools/contribute/cloudflare/wrangler.jsonc
+_database = {}                 # its address in Cloudflare's API, once looked up
+
+
+def cloudflare(method, path, body=None):
+    """One call to Cloudflare's API. Returns its result."""
+    account, token = os.environ.get("CLOUDFLARE_ACCOUNT_ID", ""), os.environ.get("CLOUDFLARE_API_TOKEN", "")
+    if not account or not token:
+        raise SystemExit("CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN must be set")
+    base = os.environ.get("CLOUDFLARE_API_BASE_URL", "https://api.cloudflare.com/client/v4").rstrip("/")   # the tests have their own
+    req = urllib.request.Request("%s/accounts/%s/d1/database%s" % (base, urllib.parse.quote(account, safe=""), path), method=method,
+                                 data=json.dumps(body).encode("utf-8") if body is not None else None)
+    req.add_header("Authorization", "Bearer " + token)
     req.add_header("Content-Type", "application/json")
-    req.add_header("Prefer", "return=minimal")
     try:
         with urllib.request.urlopen(req, timeout=60) as res:
-            raw = res.read().decode("utf-8")
-            return json.loads(raw) if raw else None
+            out = json.loads(res.read().decode("utf-8"))
     except urllib.error.HTTPError as err:
-        # Never echo request headers; the path and status are enough.
-        raise SystemExit("Supabase %s %s failed: HTTP %d" % (method, path.split("?")[0], err.code))
-    except urllib.error.URLError as err:
-        raise SystemExit("Supabase %s %s failed: %s" % (method, path.split("?")[0], err.reason))
+        # Never echo the address or the headers: they name the account and hold the token.
+        raise SystemExit("Cloudflare refused to %s the tool's database: HTTP %d%s" % (
+            "query" if body else "find", err.code, " (check CLOUDFLARE_API_TOKEN: it needs D1 Edit)" if err.code in (401, 403) else ""))
+    except (urllib.error.URLError, ValueError) as err:
+        raise SystemExit("Cloudflare's API did not answer: %s" % getattr(err, "reason", "not JSON"))
+    if not out.get("success"):
+        raise SystemExit("Cloudflare refused the request: %s" % "; ".join(str(e.get("message")) for e in out.get("errors", [])))
+    return out["result"]
+
+
+def d1(sql, *params):
+    """Run one statement in the tool's database and return its rows."""
+    if "path" not in _database:
+        found = [d["uuid"] for d in cloudflare("GET", "?name=" + DATABASE) if d.get("name") == DATABASE]
+        if len(found) != 1:
+            raise SystemExit("There is no database %r in this Cloudflare account" % DATABASE)
+        _database["path"] = "/%s/query" % found[0]
+    return cloudflare("POST", _database["path"], {"sql": sql, "params": list(params)})[0]["results"]
+
+
+def rows(sql, *params):
+    """Rows with their JSON columns read. One that cannot be read is left as text: that
+    decision is then skipped and named, and the others go on."""
+    out = []
+    for r in d1(sql, *params):
+        for col in ("value", "flags_kept"):
+            if r.get(col):
+                try:
+                    r[col] = json.loads(r[col])
+                except ValueError:
+                    pass
+        out.append(r)
+    return out
 
 
 def pull_request_state(url):
@@ -179,9 +211,8 @@ def pull_request_state(url):
 
 def release_closed(dry_run=False):
     """Make the decisions of sync pull requests that were closed unmerged available again."""
-    rows = supabase("GET", "/rest/v1/decisions?select=id,exported_in&exported_in=not.is.null&order=id") or []
     by_url = {}
-    for r in rows:
+    for r in d1("select id, exported_in from decisions where exported_in is not null order by id"):
         by_url.setdefault(r["exported_in"], []).append(r["id"])
     released = 0
     for url, ids in sorted(by_url.items()):
@@ -189,28 +220,25 @@ def release_closed(dry_run=False):
             continue
         released += len(ids)
         print("%s was closed without merging: %d decision(s) %s" % (url, len(ids), "would come back" if dry_run else "come back"))
-        for i in range(0, len(ids), 100) if not dry_run else ():
-            supabase("PATCH", "/rest/v1/decisions?id=" + urllib.parse.quote(in_list(ids[i:i + 100])),
-                     {"exported_in": None, "exported_at": None})
+        if not dry_run:
+            d1("update decisions set exported_in = null, exported_at = null where exported_in = ?", url)
     return released
-
-
-def in_list(values):
-    return "in.(%s)" % ",".join(str(v) for v in values)
 
 
 def fetch_snapshot():
     """Unexported decisions plus the profiles, sentences and ratings they need."""
-    decisions = supabase("GET", "/rest/v1/decisions?select=*&exported_in=is.null&order=id") or []
+    decisions = rows("select * from decisions where exported_in is null order by id")
     tids = set(d["translation_id"] for d in decisions if d.get("translation_id"))
     for d in decisions:
-        v = d.get("value") or {}
-        if isinstance(v, dict) and v.get("translation_id"):
-            tids.add(v["translation_id"])
-    translations = supabase("GET", "/rest/v1/translations?select=*&id=" + urllib.parse.quote(in_list(sorted(tids)))) if tids else []
-    ratings = supabase("GET", "/rest/v1/ratings?select=*&translation_id=" + urllib.parse.quote(in_list(sorted(tids)))) if tids else []
-    profiles = supabase("GET", "/rest/v1/profiles?select=id,handle,credit_name,credit,role,github,occupation,consent_version,created_at&order=handle") or []
-    return {"profiles": profiles, "decisions": decisions, "translations": translations or [], "ratings": ratings or []}
+        if isinstance(d.get("value"), dict) and d["value"].get("translation_id"):
+            tids.add(d["value"]["translation_id"])
+    ids = json.dumps(sorted(tids))
+    return {
+        "profiles": rows("select id, handle, credit_name, credit, role, github, occupation, consent_version, created_at from profiles order by handle"),
+        "decisions": decisions,
+        "translations": rows("select * from translations where id in (select value from json_each(?)) order by id", ids) if tids else [],
+        "ratings": rows("select * from ratings where translation_id in (select value from json_each(?)) order by id", ids) if tids else [],
+    }
 
 
 # --------------------------------------------------------------------------- apply
@@ -526,7 +554,7 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("release-closed", help="make decisions available again when their pull request was closed without merging")
     c.add_argument("--dry-run", action="store_true", help="only show them")
-    f = sub.add_parser("fetch", help="read unexported decisions from Supabase into a JSON snapshot")
+    f = sub.add_parser("fetch", help="read unexported decisions from the tool's database into a JSON snapshot")
     f.add_argument("--out", required=True)
     a = sub.add_parser("apply", help="write a snapshot's decisions into the data files")
     a.add_argument("--snapshot", required=True)
@@ -558,11 +586,9 @@ def main(argv=None):
             ids = json.load(fh)
         if not PR_URL.match(args.pr_url) and not COMMIT_URL.match(args.pr_url):
             raise SystemExit("--pr-url must be a GitHub pull request or commit URL")
-        for i in range(0, len(ids), 100):
-            chunk = ids[i:i + 100]
-            supabase("PATCH", "/rest/v1/decisions?id=" + urllib.parse.quote(in_list(chunk)),
-                     {"exported_in": args.pr_url, "exported_at": datetime.datetime.now(datetime.timezone.utc).isoformat()})
-        print("marked %d decision(s) as exported in %s" % (len(ids), args.pr_url))
+        marked = d1("update decisions set exported_in = ?, exported_at = ? where exported_in is null and id in (select value from json_each(?)) returning id",
+                    args.pr_url, datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"), json.dumps(ids))
+        print("marked %d decision(s) as exported in %s" % (len(marked), args.pr_url))
         return 0
 
     with open(args.snapshot, encoding="utf-8") as fh:

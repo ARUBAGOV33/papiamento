@@ -1,0 +1,27 @@
+{
+  // The contribution tool on Cloudflare: one Worker with the website, the API
+  // under /api/ and the database. README.md in this folder says how to set it up.
+  // The workflow "Contribution site" builds the website into _site and deploys.
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "papiamento",
+  "main": "src/worker.mjs",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../../_site",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "papiamento",
+      // The workflow puts the real id here (.github/scripts/cloudflare-database.sh).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": { "MAIL_URL": "https://api.brevo.com/v3" },
+  // Keep our own error lines, not a log of every visit.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}
