@@ -464,7 +464,11 @@
     var stop = new AbortController();
     var timer = setTimeout(function () { stop.abort(); }, TIMEOUT_MS);
     var options = { method: method, signal: stop.signal, cache: "no-store" };
-    if (method !== "GET") { options.headers = { "content-type": "application/json" }; options.body = JSON.stringify(body || {}); }
+    options.headers = {};
+    // Who this page is for. If somebody else has signed in since, in another tab, the
+    // server refuses instead of saving this in their name.
+    if (live.user && live.user.id) options.headers["x-person"] = live.user.id;
+    if (method !== "GET") { options.headers["content-type"] = "application/json"; options.body = JSON.stringify(body || {}); }
     return window.fetch("api/" + address, options).then(function (res) {
       return res.json().then(function (data) {
         if (res.ok) return data;
@@ -474,7 +478,7 @@
   }
 
   // No answer, or an answer that the tool is broken: nothing the person did.
-  function noAnswer(e) { return !e || !e.code || e.status >= 500; }
+  function noAnswer(e) { return !e || !e.code || e.status >= 500 || e.code === "slow_down"; }
 
   // Is it this device's connection, or the tool? The page's own address answers
   // as long as the device is online, also when the server or the database is down.
@@ -491,7 +495,7 @@
   function loadQueue() {
     var visit = live.visit;
     return ask("GET", "state").then(function (qs) {
-      if (visit !== live.visit) throw { code: "signed_out" };   // somebody else may be signing in on this phone by now
+      if (visit !== live.visit) throw { code: "outdated" };   // somebody else may be signing in on this phone by now
       live.qs = qs;
       live.queueAt = Date.now();
       live.saved = false;
@@ -514,7 +518,10 @@
     live.queueBusy = true;
     load().then(function () {
       if (location.hash === at && !document.querySelector(".sheet")) render();
-    }, function () {}).then(function () { live.queueBusy = false; });
+    }, function (err) {
+      // Signed out in another tab, or everywhere. What is typed is kept.
+      if (isExpired(err)) { signedOut(); toast(t("error.session_body"), "info"); }
+    }).then(function () { live.queueBusy = false; });
   }
 
   // Everything the screens need. A contributor gets their own rows; the board
@@ -528,11 +535,14 @@
         return;
       }
       var visit = live.visit;
+      var newest = function (list) { return list.reduce(function (n, x) { return Math.max(n, x.id); }, 0); };
+      var had = { answers: newest(state.answers), translations: newest(state.translations), ratings: newest(state.ratings), decisions: newest(state.decisions) };
       return loadWork().then(function (r) {
-        if (visit !== live.visit) throw { code: "signed_out" };
-        // Rows never change, so a newer one that I have was saved while these were on their way.
+        if (visit !== live.visit) throw { code: "outdated" };
+        // A row that I did not have when I asked, and that is newer than what came, was
+        // saved meanwhile. One that I did have and that is gone was taken back.
         var rows = function (table, shape) {
-          var last = r[table].length ? r[table][r[table].length - 1].id : 0;
+          var last = Math.max(newest(r[table]), had[table]);
           return r[table].map(shape).concat(state[table].filter(function (x) { return x.id > last; }));
         };
         state.people = r.people.map(fromProfile);
@@ -630,7 +640,7 @@
       var row = shape(r.row);
       live.saved = true;
       if (!state[table].some(function (x) { return x.id === row.id; })) state[table].push(row);
-      return r.saved_before ? "saved_before" : undefined;
+      return !r.saved_before ? undefined : r.same ? "feedback.saved_before" : "feedback.saved_other";
     };
   }
 
@@ -1032,7 +1042,7 @@
     var restore = busy(btn, label);
     var work = LIVE ? null : api().then(function () { commit(); save(); });
     var before = false;
-    if (LIVE) work = Promise.resolve().then(commit).then(function (res) { before = res === "saved_before"; return refreshAfterWrite(); });
+    if (LIVE) work = Promise.resolve().then(commit).then(function (res) { before = /^feedback\./.test(res) && res; return refreshAfterWrite(); });
     work.then(function () {
       restore();
       onDone(before);
@@ -1196,6 +1206,8 @@
     var e = err || {};
     if (e.code === "code_wait") return Promise.resolve("error.code_wait");
     if (e.code === "code_limit") return Promise.resolve("error.code_hour");
+    if (e.code === "code_day") return Promise.resolve("error.code_day");
+    if (e.code === "no_cookie") return Promise.resolve("error.no_cookie");
     if (LIVE && e.code !== "bad_address") return whatIsDown().then(function (what) { return what === "down" ? "error.down_code" : "offline.load"; });
     return Promise.resolve("error.send_code");
   }
@@ -1280,6 +1292,8 @@
           toast(t(back ? "toast.still_here" : "toast.welcome_back"));
         } else { o.step = 3; render(); }
       }).catch(function (err) {
+        // The code was right, but the next request came without the sign-in: no cookies here.
+        if (verified && isExpired(err)) { verified = false; err = { code: "no_cookie" }; }
         if (verified) { loadFailed(); return; }
         var wrong = err && err.code === "code_wrong";
         (wrong ? Promise.resolve("error.code_wrong") : codeError(err)).then(function (msg) {
@@ -1554,7 +1568,7 @@
         return saveAnswer("review", w.id, { verdicts: out }, Checker.normalise(comment.value));
       }, function (before) {
         keep("review", w.id, null);
-        savedSheet(el("p", null, before ? t("feedback.saved_before") : wordFeedback("review", w.id)), render);
+        savedSheet(el("p", null, before ? t(before) : wordFeedback("review", w.id)), render);
       }, submit);
     }
 
@@ -1616,7 +1630,7 @@
                           Checker.normalise(comment.value));
       }, function (before) {
         keep("translate", w.id, null);
-        savedSheet(el("p", null, before ? t("feedback.saved_before") : wordFeedback("translate", w.id)), render);
+        savedSheet(el("p", null, before ? t(before) : wordFeedback("translate", w.id)), render);
       }, submit);
     }
 
@@ -1775,7 +1789,7 @@
           return res;
         });
       }, function (before) {
-        savedSheet([el("p", null, t(before ? "feedback.saved_before" : "feedback.sentence")),
+        savedSheet([el("p", null, t(before || "feedback.sentence")),
                     kept.length ? el("p", { class: "muted small" }, t("sent.kept", { n: kept.length })) : null], render);
       }, function () { store(text, kept, stay, btn); });
     }
@@ -1833,7 +1847,7 @@
         return saveRating(tr, verdict, fixText, kept, Checker.normalise(comment.value));
       }, function (before) {
         keep("rate", tr.id, null);
-        savedSheet(el("p", null, t(before ? "feedback.saved_before" : "feedback.rated")), render);
+        savedSheet(el("p", null, t(before || "feedback.rated")), render);
       },
       function () { finish(fixText, kept); });
     }

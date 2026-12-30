@@ -88,8 +88,9 @@ try {
 
   const ask = (method, path, body, cookie = "") => t.fetch(t.url + path, { method, headers: { origin: t.url, "content-type": "application/json", cookie }, body: body && JSON.stringify(body) });
   const signIn = async (email) => {
-    await ask("POST", "/api/code", { email });
-    return (await ask("POST", "/api/session", { email, code: t.mail.sent.at(-1).code })).headers.get("set-cookie").split(";")[0];
+    const asked = (await ask("POST", "/api/code", { email })).headers.get("set-cookie").split(";")[0];
+    const res = await ask("POST", "/api/session", { email, code: t.mail.sent.at(-1).code }, asked);
+    return res.headers.getSetCookie()[0].split(";")[0];
   };
   const ben = await signIn("ben@example.org");
   const work = await (await ask("GET", "/api/work", undefined, ben)).json();

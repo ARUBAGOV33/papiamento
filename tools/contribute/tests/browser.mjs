@@ -34,9 +34,10 @@ export async function launch() {
     ws.send(JSON.stringify({ id: last, method, params, sessionId }));
   });
 
-  // One person: a page with its own storage. size: "phone" or "laptop".
-  async function person(who, url, size = "phone") {
-    const { browserContextId } = await send("Target.createBrowserContext");
+  // One person: a page with its own storage. size: "phone" or "laptop". With beside,
+  // it is another tab in that person's browser.
+  async function person(who, url, size = "phone", beside = null) {
+    const browserContextId = beside ? beside.browserContextId : (await send("Target.createBrowserContext")).browserContextId;
     const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
     const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
     const cdp = (method, params) => send(method, params, sessionId);
@@ -50,7 +51,7 @@ export async function launch() {
     await cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
 
     const p = {
-      who, errors,
+      who, errors, browserContextId,
       async js(code) {
         const r = await cdp("Runtime.evaluate", { expression: code, awaitPromise: true, returnByValue: true });
         if (r.exceptionDetails) throw new Error(who + ": " + (r.exceptionDetails.exception?.description || r.exceptionDetails.text) + "\n  in " + code);

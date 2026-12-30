@@ -84,7 +84,9 @@ export async function startServer() {
       const body = Buffer.from(await answer.arrayBuffer());
       if (api && server.loseReply && req.method === "POST" && answer.ok) { server.loseReply = false; return; }   // the browser waits until its time limit
       if (url.pathname === server.hold?.at) await server.hold.until;
-      res.writeHead(answer.status, Object.fromEntries([...answer.headers].filter(([k]) => !["content-length", "content-encoding", "transfer-encoding"].includes(k))));
+      const back = Object.fromEntries([...answer.headers].filter(([k]) => !["content-length", "content-encoding", "transfer-encoding", "set-cookie"].includes(k)));
+      if (answer.headers.getSetCookie().length) back["set-cookie"] = answer.headers.getSetCookie();
+      res.writeHead(answer.status, back);
       res.end(body);
     } catch (e) {
       console.error("test server:", req.method, req.url, e);

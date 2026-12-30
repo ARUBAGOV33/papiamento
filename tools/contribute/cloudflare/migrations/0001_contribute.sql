@@ -100,8 +100,8 @@ create index decisions_board on decisions (board_id);
 -- Hashes only: no code, no sign-in and no network address can be read back, and
 -- an address that never finished signing in is not stored.
 
-create table codes (                                      -- the last code sent to an address
-  email_hash  text primary key,
+create table codes (                                      -- one row for each time somebody asked
+  ask_hash    text primary key,                           -- the browser that asked; only that one can use the code
   code_hash   text not null,
   tries       integer not null default 0,
   expires_at  text not null
@@ -111,11 +111,12 @@ create table sends (                                      -- to limit how many c
   id           integer primary key,
   email_hash   text not null,
   network_hash text not null,
+  newcomer     integer not null check (newcomer in (0, 1)), -- 1: an address that has never signed in
   at           text not null
 ) strict;
 create index sends_email on sends (email_hash, at);
 create index sends_network on sends (network_hash, at);
-create index sends_at on sends (at);
+create index sends_at on sends (at, newcomer);
 
 create table sessions (                                   -- one row per browser that is signed in
   token_hash  text primary key,

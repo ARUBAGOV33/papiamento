@@ -252,11 +252,14 @@ error.down_title	The tool is not working right now	E herment no ta traha na e mo
 error.down_load	This is not your connection or your account: our database does not answer. Please try again later.	Esaki no ta bo conexion ni bo cuenta: nos base di dato no ta contesta. Purba atrobe despues.	draft
 error.down_save	This is not your connection: our database does not answer. What you wrote is kept in this tab. Please try again later.	Esaki no ta bo conexion: nos base di dato no ta contesta. Loke bo a skirbi ta keda aki. Purba atrobe despues.	draft
 error.down_code	We can't send codes right now. Your address is fine: the tool itself is down. Please try again later.	Nos no por manda codigo na e momento aki. Bo email ta bon: ta e herment no ta traha. Purba atrobe despues.	draft
-error.code_hour	Many people asked for a code, so we can't send more this hour. Your address is fine. Please try again in an hour.	Hopi hende a pidi un codigo, y nos no por manda mas den e ora aki. Bo email ta bon. Purba atrobe den un ora.	draft
+error.code_hour	Too many codes were asked for, so we can't send more this hour. Your address is fine. Please try again in an hour.	Nos a manda hopi codigo, y nos no por manda mas den e ora aki. Bo email ta bon. Purba atrobe den un ora.	draft
+error.code_day	We can't send more codes today. Your address is fine. Please try again tomorrow.	Nos no por manda mas codigo awe. Bo email ta bon. Purba atrobe mañan.	draft
+error.no_cookie	This browser does not remember that you signed in. Allow cookies for this page, or use another browser.	E browser aki no ta warda dato. Purba cu un otro browser.	draft
 error.save_refused	The database did not accept this. Shorten or change it and try again.	E base di dato no a acepta esaki. Cambia e texto y purba atrobe.	draft
 error.limit_title	That is enough for today	Esaki ta basta pa awe	draft
 error.limit_body	You reached the limit for one day. What you wrote is kept in this tab. Please go on tomorrow. Thank you!	Bo a yega na e limite di un dia. Loke bo a skirbi ta keda aki. Sigui mañan. Danki!	draft
 feedback.saved_before	It was already saved the first time.	Nos a warda esaki caba e prome biaha.	draft
+feedback.saved_other	You answered this before, and that answer stays. What you wrote now was not saved.	Bo a contesta esaki caba, y e contestacion ey ta keda. Nos no a warda loke bo a skirbi awor.	draft
 toast.still_here	Welcome back! What you wrote is still here.	Bonbini atrobe! Loke bo a skirbi ta aki ainda.	draft
 account.disabled	This account is switched off. You can read your work, but not save anything new.	E cuenta aki ta cera. Bo por lesa bo trabou, pero bo no por warda nada nobo.	draft
 contact.line	Questions or a problem? Write to	Pregunta of problema? Skirbi na	draft

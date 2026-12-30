@@ -77,7 +77,7 @@ jobs:
 
   cloudflare:
     needs: build
-    if: vars.CONTRIBUTE_URL != ''
+    if: vars.CONTRIBUTE_URL != '' && github.ref == 'refs/heads/main'   # there is only one tool and one database
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -99,6 +99,11 @@ jobs:
       # Pinned by checksum in package-lock.json; no install scripts of packages run.
       - name: Install Cloudflare's tool
         run: npm ci --ignore-scripts --no-audit --no-fund --prefix tools/contribute/cloudflare
+
+      - name: Every access rule, before anything is published
+        run: node tools/contribute/cloudflare/tests/api.mjs
+        env:
+          WRANGLER_SEND_METRICS: 'false'
 
       - name: Publish the database, the server and the website
         env:

@@ -28,8 +28,8 @@ setTimeout(async () => { console.error("FAIL while " + step + ": the run took mo
 const pass = (what) => console.log("PASS: " + what);
 const count = (sql) => server.one(sql);
 
-async function open(who, size) {
-  const p = await browser.person(who, server.url + "/index.html", size);
+async function open(who, size, beside) {
+  const p = await browser.person(who, server.url + "/index.html", size, beside);
   people.push(p);
   return p;
 }
@@ -80,8 +80,8 @@ try {
   server.down = false;
   await askCode(() => { server.mail.refuse = [401, { code: "unauthorized", message: "no" }]; }, "Your address is fine: the tool itself is down");
   server.mail.refuse = null;
-  await askCode(async () => { for (let i = 0; i < 250; i++) await server.sql("insert into sends (email_hash, network_hash, at) values (?, ?, ?)", "e" + i, "n" + i, new Date(Date.now() - 7200000).toISOString()); },
-    "try again in an hour");
+  await askCode(async () => { for (let i = 0; i < 250; i++) await server.sql("insert into sends (email_hash, network_hash, newcomer, at) values (?, ?, 1, ?)", "e" + i, "n" + i, new Date(Date.now() - 7200000).toISOString()); },
+    "try again tomorrow");
   await server.sql("delete from sends");
   await ana.reload();
   pass("a tool that is down, a mail service that refuses and a full day of emails are not blamed on the person's address");
@@ -243,6 +243,49 @@ try {
   await cleo.sees("contact@example.org");
   assert.equal(await count("select count(*) from profiles where credit_name = 'Cleo Maduro-Geerman'"), 1);
   pass("people can correct their name, and find an address to write to");
+
+  step = "two people on one computer";
+  await task(ana, "translate", "#tr-en");
+  const typedWord = await wordOnScreen(ana);
+  await ana.type("#tr-en", "typed by Ana");
+  const answers = await count("select count(*) from answers");
+  const tab = await open("Ben in another tab", "laptop", ana);
+  await tab.sees("Today's goal");                        // Ana's browser, so she is signed in here too
+  await tab.js("location.hash = '#/account'");
+  await tab.click("Sign out");
+  await tab.click("Get started");
+  await server.sql("delete from sends");
+  await signIn(tab, "ben@example.org");
+  await tab.sees("Today's goal");
+  await ana.click("Save", ".actionbar");
+  await ana.sees("Please sign in again");
+  assert.equal(await count("select count(*) from answers"), answers);
+  await server.sql("delete from sends");
+  await ana.click("Sign in with your email", ".sheet");
+  await ana.click("Get started");
+  await signIn(ana, "ana@example.org");
+  await ana.sees("What you wrote is still here");
+  assert.deepEqual([await wordOnScreen(ana), await ana.js("document.querySelector('#tr-en').value")], [typedWord, "typed by Ana"]);
+  await ana.type("#tr-en", "");
+  await home(ana);
+  pass("when somebody else signs in in another tab, the first tab saves nothing in their name, and nothing typed is lost");
+
+  step = "a decision that a colleague takes back";
+  await server.sql("update profiles set role = 'board' where credit_name = 'Ben Geheim'");
+  await fresh(ben);
+  await ben.js("location.hash = '#/board'");
+  const toDecide = "document.querySelector('.seg-tabs .count') && document.querySelector('.seg-tabs .count').innerText";
+  await ben.until(`${toDecide} === "0"`, "nothing to decide");
+  const [back] = await server.sql("select * from decisions order by id desc limit 1");
+  await server.sql("delete from decisions where id = ?", back.id);
+  await ben.js("window.realNow = Date.now; Date.now = () => window.realNow() + 300000; location.hash = '#/account'");
+  await ben.sees("Sign out");
+  await ben.js("location.hash = '#/board'");
+  await ben.until(`${toDecide} === "1"`, "the item to be open again");
+  await ben.js("Date.now = window.realNow");
+  await server.sql(`insert into decisions (${Object.keys(back)}) values (${Object.keys(back).map(() => "?")})`, ...Object.values(back));
+  await server.sql("update profiles set role = 'contributor' where credit_name = 'Ben Geheim'");
+  pass("a decision that a colleague takes back is open again on the other screens");
 
   step = "an account that is switched off";
   await server.sql("update profiles set disabled = 1 where credit_name = 'Cleo Maduro-Geerman'");

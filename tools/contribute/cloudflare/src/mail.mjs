@@ -54,3 +54,9 @@ export async function mailProblem(env) {
     return res.ok || res.status === 403 ? null : "HTTP " + res.status;
   } catch (e) { return e.name; }
 }
+
+// A short mark that changes with the key and says nothing about it.
+export async function mailKeyMark(env) {
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`mark:${env.BREVO_API_KEY}:${env.MAIL_FROM}`));
+  return [...new Uint8Array(hash).slice(0, 6)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}

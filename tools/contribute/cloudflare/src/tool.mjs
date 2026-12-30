@@ -16,11 +16,11 @@
 // The insert itself only happens "where (WHY) is null". A database statement runs
 // alone, so of two people saving at the same moment only one can be second.
 
-import { mailProblem } from "./mail.mjs";
+import { mailKeyMark, mailProblem } from "./mail.mjs";
 import { Refusal } from "./refusal.mjs";
 
 const PER_DAY = { answers: 400, translations: 200, ratings: 400 };
-const PAGE = 500;                            // rows of each kind per request
+const PAGE = 100;                            // rows of each kind per request; more would cost too much computing at once
 const LANGS = ["en", "nl", "es"];
 
 const dayAgo = (now) => new Date(Date.parse(now) - 86400000).toISOString();
@@ -37,7 +37,8 @@ const id = (v) => { if (!Number.isSafeInteger(v) || v < 1) throw bad(); return v
 const matching = (v, pattern) => { if (typeof v !== "string" || !pattern.test(v)) throw bad(); return v; };
 function text(v, longest, shortest = 0) {
   if (v === undefined || v === null) v = "";
-  if (typeof v !== "string") throw bad();
+  // Half an emoji or a control character cannot be typed, and would stop the weekly sync later.
+  if (typeof v !== "string" || !v.isWellFormed() || /[\0-\x08\x0b\x0c\x0e-\x1f]/.test(v)) throw bad();
   v = v.trim();
   if ([...v].length > longest || [...v].length < shortest) throw bad();
   return v;
@@ -49,7 +50,7 @@ function flags(list) {
   if (list === undefined || list === null) return "[]";
   if (!Array.isArray(list) || list.length > 40) throw bad();
   const out = JSON.stringify(list.map(record).map((f) => ({ id: text(f.id, 80), text: text(f.text, 400),
-    fixes: (Array.isArray(f.fixes) ? f.fixes : []).slice(0, 10).map((x) => text(String(x), 200)) })));
+    fixes: (Array.isArray(f.fixes) ? f.fixes : []).slice(0, 10).map((x) => text(x, 200)) })));
   if (out.length > 4000) throw bad();
   return out;
 }
@@ -109,12 +110,13 @@ async function save(db, why, inserts, args) {
 }
 
 // "Too late" can also mean that my own answer arrived the first time and only the
-// reply got lost. Then it is there, and that is what the person hears.
-async function mine(db, result, sql, ...args) {
+// reply got lost. Then it is there, and that is what the person hears. If it is
+// another answer than the one they sent now, they hear that the first one stays.
+async function mine(db, result, same, sql, ...args) {
   if (result.row) return { row: result.row };
   if (["already", "full", "decided"].includes(result.why)) {
     const row = await db.prepare(sql).bind(...args).first();
-    if (row) return { row, saved_before: true };
+    if (row) return { row, saved_before: true, same: same(row) };
     throw new Refusal(409, result.why);
   }
   throw new Refusal({ not_allowed: 403, daily_limit: 429 }[result.why] || 400, result.why);
@@ -130,10 +132,11 @@ export async function answer({ db, me, now, body }) {
     when exists (select 1 from decisions where kind = ?2 and word_ref = ?3) then 'decided'
     when (select count(*) >= 5 or coalesce(sum(says), 0) >= 2 from answers where kind = ?2 and ref = ?3) then 'full'
     when (select count(*) from answers where person_id = ?1 and created_at > ?8) >= ${PER_DAY.answers} then 'daily_limit' end`;
-  const args = [me.id, kind, ref, content, says, text(body.comment, 1000), now, dayAgo(now)];
+  const comment = text(body.comment, 1000);
+  const args = [me.id, kind, ref, content, says, comment, now, dayAgo(now)];
   const result = await save(db, why, [`insert into answers (person_id, kind, ref, body, says, comment, created_at)
     select ?1, ?2, ?3, ?4, ?5, ?6, ?7 where (${why}) is null returning *`], args);
-  return mine(db, result, "select * from answers where person_id = ? and kind = ? and ref = ?", me.id, kind, ref);
+  return mine(db, result, (r) => r.body === content && r.comment === comment, "select * from answers where person_id = ? and kind = ? and ref = ?", me.id, kind, ref);
 }
 
 export async function translate({ db, me, now, body }) {
@@ -145,7 +148,7 @@ export async function translate({ db, me, now, body }) {
     when (select count(*) from translations where person_id = ?1 and created_at > ?6 and fix_of is null) >= ${PER_DAY.translations} then 'daily_limit' end`;
   const result = await save(db, why, [`insert into translations (person_id, prompt_ref, text, flags_kept, created_at)
     select ?1, ?2, ?3, ?4, ?5 where (${why}) is null returning *`], [me.id, ref, sentence, flags(body.flags_kept), now, dayAgo(now)]);
-  return mine(db, result, "select * from translations where person_id = ? and prompt_ref = ? and text = ?", me.id, ref, sentence);
+  return mine(db, result, () => true, "select * from translations where person_id = ? and prompt_ref = ? and text = ?", me.id, ref, sentence);
 }
 
 // A rating, with an optional corrected sentence. Both are kept or neither. Somebody
@@ -168,7 +171,8 @@ export async function rate({ db, me, now, body }) {
       select ?1, prompt_ref, ?4, ?5, ?2, ?7 from translations where id = ?2 and ?3 = 'fix' and (${why}) is null and not exists (${own})`,
     `insert into ratings (person_id, translation_id, verdict, fix_translation_id, comment, created_at)
       select ?1, ?2, ?3, case when ?3 = 'fix' then (${own}) end, ?6, ?7 where (${why}) is null returning *`], args);
-  return mine(db, result, "select * from ratings where person_id = ? and translation_id = ?", me.id, about);
+  return mine(db, result, (r) => r.verdict === verdict && r.fix_text === fix,
+    "select r.*, (select text from translations where id = r.fix_translation_id) as fix_text from ratings r where person_id = ? and translation_id = ?", me.id, about);
 }
 
 export async function decide({ db, me, now, body }) {
@@ -192,7 +196,7 @@ export async function decide({ db, me, now, body }) {
     when not ${ready} then 'not_allowed' end`;
   const result = await save(db, why, [`insert into decisions (board_id, kind, ${sentence ? "translation_id" : "word_ref"}, outcome, value, note, created_at)
     select ?1, ?2, ?3, ?4, ?5, ?6, ?7 where (${why}) is null returning *`], [me.id, kind, item, outcome, value, text(body.note, 1000), now]);
-  return mine(db, result, `select * from decisions where board_id = ? and kind = ? and ${sentence ? "translation_id" : "word_ref"} = ?`, me.id, kind, item);
+  return mine(db, result, (r) => r.outcome === outcome && r.value === value, `select * from decisions where board_id = ? and kind = ? and ${sentence ? "translation_id" : "word_ref"} = ?`, me.id, kind, item);
 }
 
 // Only one's own decision, and only until the weekly sync has taken it along.
@@ -222,8 +226,10 @@ export async function createProfile({ db, me, now, body }) {
 export async function changeCredit({ db, me, body }) {
   const name = body.credit_name === undefined ? null : text(body.credit_name, 120, 1);
   const credit = body.credit === undefined ? null : oneOf(body.credit, [true, false]) ? 1 : 0;
-  const row = await db.prepare("update profiles set credit_name = coalesce(?, credit_name), credit = coalesce(?, credit) where id = ? returning *")
-    .bind(name, credit, me.id).first();
+  // A switched-off account can still ask not to be named, and change nothing else.
+  const row = await db.prepare("update profiles set credit_name = coalesce(?1, credit_name), credit = coalesce(?2, credit) " +
+    "where id = ?3 and (disabled = 0 or (?1 is null and ?2 = 0)) returning *").bind(name, credit, me.id).first();
+  if (!row) throw new Refusal(403, "not_allowed");
   return { me: shown(row) };
 }
 
@@ -333,16 +339,16 @@ export async function credits({ db }) {
 }
 
 // For the checks from outside: does the database answer, and can codes be sent?
-// Asking the mail service at most every six hours also keeps its key in use (it
-// switches off one that is not used for 90 days), and shows it when the service
-// has started to refuse Cloudflare's addresses.
+// Asking the mail service again every six hours also keeps its key in use (it
+// switches off one that is not used for 90 days), and shows it when the service has
+// started to refuse Cloudflare's addresses. A new key, or trouble, is looked at sooner.
 export async function health({ db, env, now }) {
   const last = await db.prepare("select value, at from notes where name = 'mail'").first();
-  let mail = !!last && last.value === "ok";
-  if (!last || last.at < new Date(Date.parse(now) - 6 * 3600000).toISOString()) {
-    const problem = await mailProblem(env);
-    mail = !problem;
-    await db.prepare("insert into notes (name, value, at) values ('mail', ?1, ?2) on conflict (name) do update set value = ?1, at = ?2").bind(problem || "ok", now).run();
-  }
-  return { database: true, mail };
+  const key = await mailKeyMark(env);
+  const fine = last?.value === key + " ok", minutes = fine ? 360 : 1;
+  if (last?.value.startsWith(key) && last.at > new Date(Date.parse(now) - minutes * 60000).toISOString()) return { database: true, mail: fine };
+  const problem = await mailProblem(env);
+  await db.prepare("insert into notes (name, value, at) values ('mail', ?1, ?2) on conflict (name) do update set value = ?1, at = ?2")
+    .bind(key + " " + (problem || "ok"), now).run();
+  return { database: true, mail: !problem };
 }

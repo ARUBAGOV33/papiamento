@@ -14,13 +14,15 @@ setTimeout(() => { console.error("FAIL while " + step + ": the run took more tha
 
 // One browser: it keeps its cookie and sends what a browser sends.
 function browser(name) {
-  const b = { name, cookie: "", last: null };
+  const b = { name, cookie: "", asked: "", last: null, network: null };
   b.ask = async (method, address, body, headers = {}) => {
     const res = await t.fetch(t.url + address, { method, redirect: "manual",
-      headers: { ...(method === "GET" ? {} : { origin: t.url, "content-type": "application/json" }), ...(b.cookie ? { cookie: b.cookie } : {}), "cf-connecting-ip": network, ...headers },
+      headers: { ...(method === "GET" ? {} : { origin: t.url, "content-type": "application/json" }), ...(b.cookie || b.asked ? { cookie: [b.cookie, b.asked].filter(Boolean).join("; ") } : {}), "cf-connecting-ip": b.network || network, ...headers },
       body: method === "GET" ? undefined : typeof body === "string" ? body : JSON.stringify(body ?? {}) });
-    const set = res.headers.get("set-cookie");
-    if (set) { b.setCookie = set; b.cookie = set.split(";")[0]; }
+    for (const set of res.headers.getSetCookie()) {
+      const value = /Max-Age=0$/.test(set) ? "" : set.split(";")[0];
+      if (set.startsWith("__Host-contribute-ask=")) b.asked = value; else { b.setCookie = set; b.cookie = value; }
+    }
     const text = await res.text();
     b.last = { status: res.status, headers: res.headers, text, body: text.startsWith("{") ? JSON.parse(text) : null };
     if (b.watch) b.watch(b.last);
@@ -52,7 +54,7 @@ try {
   // -------------------------------------------------------------- a visitor
   step = "visiting without signing in";
   const routes = [...readFileSync(new URL("../src/worker.mjs", import.meta.url), "utf8").matchAll(/"(\w+) (\/api\/\w+)": \[(\w+)/g)].map((m) => m.slice(1));
-  assert.ok(routes.length >= 14);
+  assert.equal(routes.length, 14);
   const visitor = browser("visitor");
   for (const [method, address, who] of routes.filter((r) => r[2] !== "ANYONE")) {
     await visitor.no(401, "signed_out", method, address, {});
@@ -82,6 +84,7 @@ try {
   assert.deepEqual([first.to, first.from], ["eva@example.org", FROM]);
   assert.ok(first.html.includes(first.code) && /one hour/.test(first.text));
   await eva.no(429, "code_wait", "POST", "/api/code", { email: "eva@example.org" });
+  assert.match(eva.asked, /^__Host-contribute-ask=[0-9a-f]{64}$/);
   assert.equal(await t.one("select count(*) from logins"), 0);
   const kept = JSON.stringify([await t.sql("select * from codes"), await t.sql("select * from sends")]);
   assert.ok(!kept.includes(first.code) && !/eva|198\.51/i.test(kept));
@@ -93,7 +96,7 @@ try {
   await eva.ok("POST", "/api/session", { email: "EVA@example.org", code: first.code });
   assert.match(eva.setCookie, /^__Host-contribute=[0-9a-f]{64}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=7776000$/);
   assert.ok(!JSON.stringify(await t.sql("select * from sessions")).includes(eva.cookie.split("=")[1]));
-  await browser("thief").no(400, "code_wrong", "POST", "/api/session", { email: "eva@example.org", code: first.code });
+  assert.equal(eva.asked, "");
   pass("the right code signs in once; the cookie is closed to scripts and other websites, and the database keeps only its hash");
 
   step = "guessing codes";
@@ -104,6 +107,22 @@ try {
   await guess.no(400, "code_wrong", "POST", "/api/session", { email: "victim@example.org", code: right });
   assert.equal(await t.one("select tries from codes"), 5);
   pass("after five wrong tries, also when they arrive at once, even the right code no longer works");
+  // Somebody who knows a teacher's address, elsewhere, cannot keep that teacher out.
+  await t.sql("delete from sends");
+  const teacher = browser("teacher"), stranger = browser("stranger");
+  stranger.network = "203.0.113.9";
+  await teacher.ok("POST", "/api/code", { email: "victim@example.org" });
+  const theirs = codeFor("victim@example.org");
+  for (let i = 0; i < 10; i++) { await t.sql("update sends set at = ? where id > 1", new Date(Date.now() - 7200000).toISOString()); await stranger.ok("POST", "/api/code", { email: "victim@example.org" }); }
+  await t.sql("update sends set at = ? where id > 1", new Date(Date.now() - 7200000).toISOString());
+  await stranger.no(429, "code_day", "POST", "/api/code", { email: "victim@example.org" });
+  for (let i = 0; i < 6; i++) await stranger.no(400, "code_wrong", "POST", "/api/session", { email: "victim@example.org", code: wrongCode(codeFor("victim@example.org")) });
+  await stranger.no(400, "code_wrong", "POST", "/api/session", { email: "victim@example.org", code: theirs });
+  await browser("no cookies").no(400, "no_cookie", "POST", "/api/session", { email: "victim@example.org", code: theirs });
+  await teacher.ok("POST", "/api/session", { email: "victim@example.org", code: theirs });
+  await t.sql("update sends set at = ?", new Date(Date.now() - 7200000).toISOString());
+  await teacher.ok("POST", "/api/code", { email: "victim@example.org" });
+  pass("a code works only in the browser that asked for it, and a stranger who asks codes for somebody's address does not lock them out");
   await t.sql("update sends set at = '2026-01-01T00:00:00.000Z'");
   await guess.ok("POST", "/api/code", { email: "victim@example.org" });
   await t.sql("update codes set expires_at = ?", new Date(Date.now() - 1000).toISOString());
@@ -111,7 +130,7 @@ try {
   pass("a code stops working after an hour");
   await t.sql("update sends set at = '2026-01-01T00:00:00.000Z'");
   await guess.ok("POST", "/api/code", { email: "twice@example.org" });
-  const both = await Promise.all([browser("x"), browser("y")].map((b) => b.ask("POST", "/api/session", { email: "twice@example.org", code: codeFor("twice@example.org") })));
+  const both = await Promise.all([guess, guess].map((b) => b.ask("POST", "/api/session", { email: "twice@example.org", code: codeFor("twice@example.org") })));
   assert.deepEqual(both.map((r) => r.status).sort(), [200, 400]);
   pass("one code used twice at the same moment signs in once");
 
@@ -120,26 +139,35 @@ try {
   const pretend = async (n, minutes, column, sample) => {
     const row = (await t.sql("select * from sends order by id desc limit 1"))[0];
     await t.sql("delete from sends");
-    for (let i = 0; i < n; i++) await t.sql("insert into sends (email_hash, network_hash, at) values (?, ?, ?)", column === "email" ? row.email_hash : "e" + i, column === "network" ? row.network_hash : "n" + i, ago(minutes));
+    await t.db.batch(Array.from({ length: n }, (_, i) => t.db.prepare("insert into sends (email_hash, network_hash, newcomer, at) values (?, ?, ?, ?)")
+      .bind(["own", "address"].includes(column) ? row.email_hash : "e" + i, ["own", "network"].includes(column) ? row.network_hash : "n" + i, column === "known" ? 0 : 1, ago(minutes))));
   };
   const nag = browser("nag");
   const askAgain = () => nag.ask("POST", "/api/code", { email: "nag@example.org" });
-  await t.sql("delete from sends"); assert.equal((await askAgain()).status, 200);
-  await pretend(4, 30, "email"); assert.equal((await askAgain()).status, 200);
-  await pretend(5, 30, "email"); assert.equal((await askAgain()).body.error, "code_limit");
-  await pretend(9, 600, "email"); assert.equal((await askAgain()).status, 200);
-  await pretend(10, 600, "email"); assert.equal((await askAgain()).body.error, "code_limit");
-  await pretend(59, 30, "network"); assert.equal((await askAgain()).status, 200);
+  nag.network = "192.0.2.7";
+  // [how many codes went out, how long ago, for whom, what the next request hears]
+  for (const [n, minutes, whose, hears] of [[4, 30, "own"], [5, 30, "own", "code_limit"], [9, 600, "own"], [10, 600, "own", "code_day"], [29, 600, "address"], [30, 600, "address", "code_day"],
+    [59, 30, "network"], [60, 30, "network", "code_limit"], [149, 600, "network"], [150, 600, "network", "code_day"], [149, 600, "newcomers"], [150, 600, "newcomers", "code_day"], [249, 600, "known"], [250, 600, "known", "code_day"]]) {
+    await t.sql("delete from sends"); assert.equal((await askAgain()).status, 200);
+    await pretend(n, minutes, whose);
+    assert.equal((await askAgain()).body.error, hears, n + " codes, " + whose);
+  }
+  // A flood of made-up addresses leaves room for who has signed in before.
   await t.sql("delete from sends"); await askAgain();
-  await pretend(60, 30, "network"); assert.equal((await askAgain()).body.error, "code_limit");
-  await t.sql("delete from sends"); await askAgain();
-  await pretend(150, 600, "network"); assert.equal((await askAgain()).body.error, "code_limit");
-  await t.sql("delete from sends"); await askAgain();
-  await pretend(250, 600, "none"); assert.equal((await askAgain()).body.error, "code_limit");
+  await pretend(150, 600, "newcomers");
+  await browser("Eva again").ok("POST", "/api/code", { email: "eva@example.org" });
+  // One IPv6 connection has many addresses, however they are written.
+  await t.sql("delete from sends");
+  const home = (address) => { const b = browser(address); b.network = address; return b.ok("POST", "/api/code", { email: "x" + address.replace(/\W/g, "") + "@example.org" }); };
+  for (const a of ["2001:db8::1", "2001:db8::2:3", "2001:db8:0:0:9:8:7:6", "2001:0db8:0000:0000::5"]) await home(a);
+  assert.equal(await t.one("select count(distinct network_hash) from sends"), 1);
+  await home("2001:db8:0:1::1");
+  assert.equal(await t.one("select count(distinct network_hash) from sends"), 2);
   await t.sql("delete from sends");
   const sentBefore = t.mail.sent.length;
   const rush = await Promise.all(Array.from({ length: 10 }, askAgain));
   assert.equal(rush.filter((r) => r.status === 200).length, 1);
+  assert.ok(rush.every((r) => r.status === 200 || r.body.error === "code_wait"));
   assert.equal(t.mail.sent.length, sentBefore + 1);
   pass("codes per address, per network and for everyone together are limited, also when asked for at once");
 
@@ -162,6 +190,10 @@ try {
   for (const headers of [{ origin: "https://evil.example" }, { origin: "null" }, { origin: "" }]) await ana.no(403, "other_site", "POST", "/api/translations", { prompt_ref: prm(1), text: "x" }, headers);
   await ana.no(415, "not_json", "POST", "/api/translations", "text=x", { "content-type": "text/plain" });
   await ana.no(413, "too_large", "POST", "/api/translations", { prompt_ref: prm(1), text: "x".repeat(30000) });
+  let parts = 0;                             // without saying how long it is
+  const long = await t.fetch(t.url + "/api/translations", { method: "POST", duplex: "half", headers: { origin: t.url, "content-type": "application/json", cookie: ana.cookie },
+    body: new ReadableStream({ pull(q) { if (parts++ < 100) q.enqueue(new Uint8Array(10000).fill(32)); else q.close(); } }) });
+  assert.equal(long.status, 413);
   await ana.no(400, "not_json", "POST", "/api/translations", "{");
   await ana.no(400, "not_json", "POST", "/api/translations", "[1]");
   const seen = await ana.ask("GET", "/api/state");
@@ -170,7 +202,8 @@ try {
   for (const body of [{}, { kind: "review" }, { kind: "x", ref: pap(1), body: {} }, { kind: "review", ref: "pap-1", body: {} }, { kind: "review", ref: pap(1) + "'", body: {} }, { kind: "review", ref: [pap(1)], body: {} },
     { kind: "review", ref: pap(1), body: { verdicts: { en: { verdict: "maybe" } } } }, { kind: "review", ref: pap(1), body: review(), comment: "x".repeat(1001) }, { kind: "translate", ref: pap(1), body: { values: { en: "x".repeat(401) } } }])
     await ana.no(400, "not_accepted", "POST", "/api/answers", body);
-  for (const body of [{ prompt_ref: prm(1), text: "" }, { prompt_ref: prm(1), text: "   " }, { prompt_ref: prm(1), text: "x".repeat(401) }, { prompt_ref: "1", text: "x" }, { prompt_ref: prm(1), text: { a: 1 } }, { prompt_ref: prm(1), text: "x", flags_kept: "y" }])
+  for (const body of [{ prompt_ref: prm(1), text: "" }, { prompt_ref: prm(1), text: "   " }, { prompt_ref: prm(1), text: "x".repeat(401) }, { prompt_ref: "1", text: "x" }, { prompt_ref: prm(1), text: { a: 1 } }, { prompt_ref: prm(1), text: { toString: 1 } }, { prompt_ref: prm(1), text: "half \ud83d emoji" }, { prompt_ref: prm(1), text: "a\u0000b" },
+    { prompt_ref: prm(1), text: "a\u0001b" }, { prompt_ref: prm(1), text: "x", flags_kept: [{ id: "a", text: "\ud800" }] }, { prompt_ref: prm(1), text: "x", flags_kept: [{ fixes: [{ toString: 1 }] }] }, { prompt_ref: prm(1), text: "x", flags_kept: "y" }])
     await ana.no(400, "not_accepted", "POST", "/api/translations", body);
   assert.equal(await t.one("select (select count(*) from answers) + (select count(*) from translations)"), 0);
   pass("answers of the wrong form are refused");
@@ -185,7 +218,9 @@ try {
   assert.equal((await ana.ok("POST", "/api/translations", { prompt_ref: prm(1), text: " test sentence a " })).saved_before, true);
   assert.equal(await t.one("select count(*) from translations"), 1);
   pass("the same sentence is not saved twice");
+  assert.equal((await ana.ok(...answer(ana, "review", 1, review()))).same, true);
   const again = await ana.ok(...answer(ana, "review", 1, review("wrong")));
+  assert.equal(again.same, false);
   assert.deepEqual([again.saved_before, await t.one("select count(*) from answers"), JSON.parse(await t.one("select body from answers")).verdicts.en.verdict], [true, 1, "correct"]);
   pass("A cannot answer the same word twice, and the first answer stays as it was");
   await ana.ok("PATCH", "/api/profile", { credit_name: "Ana C.", role: "maintainer", handle: "victorgomesrt-rgb", github: "x", disabled: false, id: "z", consent_version: "tool-2000-01" });
@@ -218,7 +253,8 @@ try {
   assert.equal(forged.row.person_id, ben.me.id);
   pass("B gives the second answer, and cannot do so in A's name");
   await ben.ok("POST", "/api/ratings", { translation_id: trA, verdict: "good", person_id: ana.me.id });
-  assert.equal((await ben.ok("POST", "/api/ratings", { translation_id: trA, verdict: "fix", fix_text: "other" })).saved_before, true);
+  assert.equal((await ben.ok("POST", "/api/ratings", { translation_id: trA, verdict: "good" })).same, true);
+  assert.equal((await ben.ok("POST", "/api/ratings", { translation_id: trA, verdict: "fix", fix_text: "other" })).same, false);
   assert.deepEqual(await t.sql("select person_id, verdict from ratings"), [{ person_id: ben.me.id, verdict: "good" }]);
   pass("B rates A's sentence, once");
   const trB = (await ben.ok("POST", "/api/translations", { prompt_ref: prm(2), text: "test sentence b" })).row.id;
@@ -234,7 +270,8 @@ try {
   step = "a correction";
   await ana.ok("POST", "/api/ratings", { translation_id: trB, verdict: "fix", fix_text: "test correction a", fix_flags: [{ id: "x", text: "y", fixes: ["z"] }] });
   assert.equal(await t.one("select count(*) from ratings r join translations f on f.id = r.fix_translation_id where f.fix_of = ? and f.text = 'test correction a' and f.prompt_ref = ?", trB, prm(2)), 1);
-  await ana.ok("POST", "/api/ratings", { translation_id: trB, verdict: "fix", fix_text: "test correction a2" });
+  assert.equal((await ana.ok("POST", "/api/ratings", { translation_id: trB, verdict: "fix", fix_text: "test correction a" })).same, true);
+  assert.equal((await ana.ok("POST", "/api/ratings", { translation_id: trB, verdict: "fix", fix_text: "test correction a2" })).same, false);
   await ana.no(400, "not_accepted", "POST", "/api/ratings", { translation_id: trB, verdict: "fix", fix_text: " " });
   assert.equal(await t.one("select count(*) from translations where fix_of = ?", trB), 1);
   pass("a correction is saved together with its rating, and a refused rating keeps none");
@@ -301,7 +338,8 @@ try {
   assert.deepEqual([dec.exported_in, dec.board_id], [null, cleo.me.id]);
   await cleo.ok("POST", "/api/decisions", { kind: "sentence", translation_id: trA, outcome: "reviewed", value: { text: "test sentence a", from: ana.me.id, translation_id: trA, flags: [] } });
   pass("C decides a word and a sentence in their own name; only the sync marks decisions as exported");
-  assert.equal((await cleo.ok("POST", "/api/decisions", { kind: "review", word_ref: pap(1), outcome: "disputed" })).saved_before, true);
+  assert.equal((await cleo.ok("POST", "/api/decisions", { kind: "review", word_ref: pap(1), outcome: "reviewed", value: machine })).same, true);
+  assert.equal((await cleo.ok("POST", "/api/decisions", { kind: "review", word_ref: pap(1), outcome: "disputed" })).same, false);
   const dora = await join("Dora");
   await dora.no(409, "decided", ...answer(dora, "review", 1, review()));
   await dora.no(409, "decided", "POST", "/api/ratings", { translation_id: trA, verdict: "good" });
@@ -345,7 +383,7 @@ try {
   await dora.ok("POST", "/api/translations", { prompt_ref: prm(9), text: "one more" });
   pass("there is a limit to what one person saves in a day, and the next day they can go on");
   let after = 0, n = 0, page;
-  do { page = await dora.ok("GET", "/api/work?answers=" + after); n += page.answers.length; after = page.answers.at(-1)?.id; } while (page.answers.length === 500);
+  do { page = await dora.ok("GET", "/api/work?answers=" + after); n += page.answers.length; after = page.answers.at(-1)?.id; } while (page.answers.length === 100);
   assert.equal(n, 400);
   const boardPages = [];
   let from = { answers: 0, translations: 0 };
@@ -360,15 +398,37 @@ try {
   await ben.no(403, "not_allowed", "POST", "/api/translations", { prompt_ref: prm(7), text: "x" });
   await ben.no(403, "not_allowed", "POST", "/api/ratings", { translation_id: trB, verdict: "good" });
   await ben.no(403, "not_allowed", "POST", "/api/decisions", { kind: "sentence", translation_id: trB, outcome: "disputed" });
+  await ben.no(403, "not_allowed", "PATCH", "/api/profile", { credit_name: "Rude" });
+  await ben.no(403, "not_allowed", "PATCH", "/api/profile", { credit: true });
+  assert.equal((await ben.ok("PATCH", "/api/profile", { credit: false })).me.credit_name, "Test Teacher Ben");
   state = await ben.ok("GET", "/api/state");
   assert.deepEqual([state.disabled, state.board], [true, false]);
   assert.ok((await ben.ok("GET", "/api/work")).answers.every((a) => a.person_id === ben.me.id));
-  pass("a switched-off account can save nothing and no longer sees the board");
+  pass("a switched-off account can save nothing and no longer sees the board; it can only ask not to be named");
+
+  step = "two people in two tabs of one browser";
+  const tab = { "x-person": cleo.me.id };                 // a page that was opened for Cleo, with Dora's cookie by now
+  await dora.no(401, "signed_out", "POST", "/api/translations", { prompt_ref: prm(20), text: "Cleo's" }, tab);
+  await dora.no(401, "signed_out", "PATCH", "/api/profile", { credit_name: "Cleo" }, tab);
+  await dora.no(401, "signed_out", "GET", "/api/state", undefined, tab);
+  await dora.ok("DELETE", "/api/session", {}, tab);
+  await dora.ok("GET", "/api/state", undefined, { "x-person": dora.me.id });
+  assert.equal(await t.one("select count(*) from translations where text = 'Cleo''s'"), 0);
+  pass("a page that was opened for somebody else saves nothing, changes nothing and signs nobody out");
+
+  step = "a page gone wild";
+  const wild = [];
+  for (let i = 0; i < 40; i++) wild.push((await dora.ask("GET", "/api/state")).status);
+  assert.ok(wild.includes(429) && wild.filter((s) => s === 200).length <= 60, "refused after a while");
+  assert.equal(dora.last.body.error, "slow_down");
+  await cleo.ok("GET", "/api/state");
+  pass("one person who asks too often is slowed down, and the others are not");
 
   step = "signing out";
   const old = ana.cookie;
   await ana.ok("DELETE", "/api/session");
   assert.match(ana.setCookie, /^__Host-contribute=; .*Max-Age=0$/);
+  assert.equal(ana.cookie, "");
   ana.cookie = old;
   await ana.no(401, "signed_out", "GET", "/api/state");
   await t.sql("update sessions set expires_at = ?", ago(1));
@@ -396,11 +456,19 @@ try {
   assert.deepEqual(await h(), { database: true, mail: false });
   t.mail.refuse = null;
   assert.deepEqual(await h(), { database: true, mail: false });
-  await t.sql("update notes set at = ?", ago(7 * 60));
+  await t.sql("update notes set at = ?", ago(2));             // trouble is looked at again after a minute
   assert.deepEqual(await h(), { database: true, mail: true });
   for (let i = 0; i < 5; i++) await h();
+  await t.sql("update notes set at = ?", ago(300));
+  await h();
   assert.equal(t.mail.asked, 2);
-  pass("the health check tells whether codes can be sent, and asks the mail service only now and then");
+  await t.sql("update notes set value = '0123456789ab ok'");    // what another key has left
+  await h();
+  assert.equal(t.mail.asked, 3);
+  await t.sql("update notes set at = ?", ago(7 * 60));
+  await h();
+  assert.equal(t.mail.asked, 4);
+  pass("the health check tells whether codes can be sent, and asks the mail service only now and then, or when the key is new");
 
   assert.deepEqual(t.logs().filter((l) => /@example\.org|test-mail-key/.test(JSON.stringify(l))), []);
   pass("the log holds no address and no key");

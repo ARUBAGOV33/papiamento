@@ -577,7 +577,7 @@ def main(argv=None):
     if args.cmd == "fetch":
         snap = fetch_snapshot()
         with open(args.out, "w", encoding="utf-8") as fh:
-            json.dump(snap, fh, ensure_ascii=False, indent=1)
+            json.dump(snap, fh, indent=1)          # plain ASCII: also half an emoji can be written
         print("fetched %d unexported decision(s)" % len(snap["decisions"]))
         return 0
 

@@ -21,8 +21,8 @@ The repository stays the source of truth. This database holds only work in progr
 - **Not signed in:** nothing can be read or saved. There is no address that lists people or tables.
 - **Email addresses** are in one table, used only to send codes. No answer of the server contains one. An address that asked for a code but never used it is not stored, only a hash that is deleted after a day.
 - **Signing in:**
-  - a code works once, for an hour, with five tries;
-  - one address gets at most 1 code a minute, 5 an hour and 10 a day, one network 60 an hour and 150 a day, and everyone together 250 a day (Brevo's free plan sends 300);
+  - a code works once, for an hour, with five tries, and only in the browser that asked for it. A stranger who knows somebody's address cannot lock them out;
+  - one address gets at most 1 code a minute, 5 an hour and 10 a day from one network, and 30 a day from everywhere. One network gets 60 an hour and 150 a day. Everyone together gets 250 a day, of which 150 for addresses that never signed in (Brevo's free plan sends 300);
   - the sign-in is a cookie that scripts and other websites cannot use. It lasts 90 days from the last visit.
 - **Blind answers:** a contributor reads only their own answers, sentences and ratings. Sentences to rate come without their author. The review board reads everything, without email addresses.
 - **Two answers per word:** after two answers that say something, more are refused, and so is a second answer from the same person. "I don't know this word" and three times "Not sure" don't count, but after five answers of any kind the word goes to the board. This also holds when people save at the same moment.
@@ -34,6 +34,7 @@ The repository stays the source of truth. This database holds only work in progr
 - **Names:** a handle is a number (`contributor-12`), never made from the person's name, and never given to a second person. The name is published only if the person wants credit.
 - **Role, handle, GitHub name and "switched off"** can only be changed by a maintainer, in the database's console.
 - **Limits per person per day:** 400 answers, 400 ratings, 200 sentences.
+- **Two people on one computer:** a page that was opened for one person saves nothing once somebody else has signed in, in another tab.
 - **Exporting:** only the weekly sync marks decisions as exported. If its pull request is closed without merging, the next sync makes its decisions available again.
 
 `tests/api.mjs` tries each of these as a visitor, a teacher, a board member and a maintainer.
@@ -90,7 +91,7 @@ All of these go in the D1 console (**Storage & databases → D1 → papiamento �
 update profiles set role = 'board', github = 'their-github-username' where handle = 'their-handle';
 ```
 
-**Stop someone.** Their answers stay and they can still read them, but they save nothing more. `0` undoes it.
+**Stop someone.** Their answers stay and they can still read them, but they save nothing more. They can only ask not to be named. `0` undoes it.
 
 ```sql
 update profiles set disabled = 1 where handle = 'their-handle';
@@ -107,6 +108,8 @@ delete from sessions where login_id = (select id from profiles where handle = 't
 ```sql
 delete from logins where id = (select id from profiles where handle = 'their-handle');
 ```
+
+This also opens the words they answered again. It is what to do with somebody who filled in nonsense.
 
 Someone who made board decisions cannot be removed, because the decisions name them. Switch their account off instead, and set `credit = 0` if they no longer want to be named.
 
@@ -138,12 +141,12 @@ Everything saved after that moment is lost, so switch the tool off first and tel
 
 Nothing, on the free plans of Cloudflare and Brevo. `tests/budget.mjs` counts what the tool uses in a database as full as the first round will get: about 28 hours of busy work a day fit in the free plan, added up over all teachers. Cloudflare's $5 plan has far more room.
 
-A bot that asks for thousands of pages could use up a day's free limit. Then the tool stops until midnight UTC, and nothing leaks or gets lost.
+The server slows down a person or network that asks too often. That is a brake, not a wall: a determined attacker can still use up a day's free limit, or the 150 codes for new addresses. Then the tool, or signing up, stops for the rest of the day, and nothing leaks or gets lost. If it ever happens, add Cloudflare's bot check (Turnstile) to the sign-in.
 
 ## Changing it
 
 - **Tables:** add a new numbered file in `migrations/` and never edit one that has run. No triggers: Cloudflare can fail to install them on the real service.
-- **A new address:** add it to `ROUTES` in `src/worker.mjs`, with who may use it. The checks take the list from there.
+- **A new address:** add it to `ROUTES` in `src/worker.mjs`, with who may use it and how often. The checks take the list from there.
 - **Test it** on Cloudflare's own engine. Nothing leaves your computer:
 
   ```sh
