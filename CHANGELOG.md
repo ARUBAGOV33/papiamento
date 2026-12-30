@@ -16,7 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - 19 new grammar rules with a machine check, and two rules that catch more: 68 machine rules instead of 49. They come from 29 sentences with mistakes sent in [issue 43](https://github.com/ARUBAGOV33/papiamento/issues/43). Each rule cites the printed page. In the text of the five official books (76,000 words) they flag one place: *akinannan*, which the book itself calls incorrect.
 - `eval/checker/sentences.tsv`: test sentences for the checker, each with one mistake and its correction, and `tools/eval_checker.mjs`, which reports what is caught, what is missed and every false alarm. The first 29 are drafts, sent by the same contributor and written with the help of an AI model. The rules were written from them, so they show that nothing broke, not how good the checker is.
-- The **Contribution database check** workflow and `tools/contribute/supabase/check_database_up.mjs`: on Mondays, Wednesdays and Fridays they check that the contribution tool's sign-in service answers and a table can be read, and the run fails if not. The database was found paused on 5 November 2026, and was restored the same day; the website had kept loading, so nothing showed the problem. `tools/contribute/supabase/README.md` says what to do when it happens.
+- The **Contribution database check** workflow: on Mondays, Wednesdays and Fridays it checks that the contribution tool works, and an outage opens one issue. The free Supabase database was found paused on 5 November 2026 and again later that month, while the website kept loading, so nothing showed the problem.
 - The contribution tool's website, ready for the first teachers:
   - what someone types is kept until it is saved, through a lost connection, a reload, a failed save and a sign-in that expired. Going offline for a moment used to erase it;
   - when the database is down, the tool says so. It used to say the person's email address was wrong;
@@ -26,12 +26,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - a first round of 150 words to check and 50 to translate, next to the 300 sentences, so the work has an end;
   - an optional public contact address (repository variable `CONTACT_EMAIL`).
 - The **Contribution tool tests** workflow: three teachers and a board member use the tool in a real browser with the real access rules, from sign-in to a weekly sync that passes the gauntlet.
-- `tools/contribute/supabase/002_pilot.sql`: the contribution tool's database, ready for the teacher pilot. It must be run once in the Supabase SQL Editor, after `001`.
+- The contribution tool runs on Cloudflare: the website, its own small server and its database (`tools/contribute/cloudflare/`). It used a free Supabase project, which is paused after a quiet week. <https://arubagov33.github.io/papiamento/> stays the address to share and sends people on.
+  - The access rules moved one by one, and a test tries each of them from outside, in Cloudflare's own engine.
+  - Signing in stays a 6-digit code by email. Codes allow five tries, and there is a limit to how many are sent.
+  - Saving an answer takes one request instead of eight, and the page no longer loads a library of its own for the database.
+  - `move-from-supabase.sql` moves the people and their work.
+- The rules of the contribution tool, ready for the teacher pilot:
   - Handles are numbers (`contributor-12`). They used to be made from the person's name, also for people who asked not to be named.
   - "I don't know this word" and three times "Not sure" no longer use up one of a word's two answers; after five answers of any kind the word goes to the board.
   - When every board member took part in an item, a maintainer who did not may decide it. Until now nobody could. GOVERNANCE.md says so too.
   - The board can only decide items that are ready, there are limits per person per day, an account can be switched off, and the same sentence cannot be saved twice.
-  - The **Contribution database tests** workflow runs the migrations and every access rule in a throwaway Postgres on each pull request that changes them.
 
 ### Changed
 
@@ -43,7 +47,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
-- `check_anon_access.mjs` no longer says "the public key can reach data" when the database answers with a server error or not at all. Those checks now count as unanswered: the run still fails, but says the database is down or waking up, and a real leak is still reported first.
+- The check of what a visitor can reach no longer reports a leak when the database answers with a server error or not at all. Those checks now count as unanswered, and a real leak is still reported first.
 - The weekly export of the review board's decisions (`tools/apply_contributions.py`) no longer stops at the first real sentence. The validator refused punctuation, so one comma or question mark blocked everybody's answers. Also:
   - a decision the validator refuses, or an answer that cannot be read, is skipped and listed; the others go through;
   - curly quotes, long dashes and hidden characters from phones and pasted text become plain;

@@ -15,9 +15,11 @@ The maintainers are volunteers. There is no fixed reply time and no reward, but 
 
 | What | Who can see it |
 |---|---|
-| Your email address | Used only to send sign-in codes. It is not in the tables the website can read. The maintainers can see it in the database's own dashboard. |
+| Your email address | Used only to send sign-in codes. The website never shows it to anybody. The maintainers can see it in the database's own dashboard. |
 | Your name and your school | You, the review board and the maintainers. Your name is published only if you leave "Show my name" on. |
 | Your answers | You, the review board and the maintainers. Answers the board accepts are published in this repository. |
+
+Two companies handle this for us: **Cloudflare** runs the tool and its database, in North America, and **Brevo** sends the emails with the codes, so it sees your address.
 
 To correct your name or hide it, use the **Account** page. To have your account and your unpublished answers deleted, ask as described above. What is already published stays published: that is what the licences you agreed to mean.
 

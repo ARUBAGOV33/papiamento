@@ -46,7 +46,7 @@ G5 runs every function in `G5_CHECKS`; add rule tests there.
 
 ## contribute/ (the contribution tool)
 
-The website where teachers and linguists help without a GitHub account (board card P2-09), live at <https://arubagov33.github.io/papiamento/>: checking machine translations, translating words and translating sentences, with live checks from `rules/`, `lexicon/barbarismos/` and `lexicon/variants/`. The live site keeps answers in a database (`contribute/supabase/`). Opened from the folder it is a demo that sends nothing anywhere. See [contribute/README.md](contribute/README.md) and the design in [contribute/DESIGN.md](contribute/DESIGN.md).
+The website where teachers and linguists help without a GitHub account (board card P2-09), live at <https://arubagov33.github.io/papiamento/>: checking machine translations, translating words and translating sentences, with live checks from `rules/`, `lexicon/barbarismos/` and `lexicon/variants/`. The live site has its own server and database (`contribute/cloudflare/`). Opened from the folder it is a demo that sends nothing anywhere. See [contribute/README.md](contribute/README.md) and the design in [contribute/DESIGN.md](contribute/DESIGN.md).
 
 ## build_pages.py (progress pages)
 
@@ -134,7 +134,7 @@ Output columns: `id`, `lemma`, `pdf_count`, `sentence_count`, `score` (rate per 
 
 ## apply_contributions.py (contribution tool → data files)
 
-Brings the review board's decisions from the contribution tool's database (Supabase, see `tools/contribute/supabase/`) into the data files:
+Brings the review board's decisions from the contribution tool's database (Cloudflare D1, see `tools/contribute/cloudflare/`) into the data files:
 
 - **word decisions** go into the `en`/`nl`/`es`, `translated_by`, `status`, `reviewed_by` and `notes` cells of `lexicon/words/<L>/words.tsv`;
 - **sentence decisions** become new rows in `corpus/parallel/pairs.tsv`, or `eval/parallel/pairs.tsv` for held-out prompts;
@@ -150,7 +150,7 @@ A row becomes `reviewed` only when a board member or maintainer with a GitHub us
 Standard library only.
 
 ```sh
-python3 tools/apply_contributions.py fetch --out snapshot.json          # needs SUPABASE_URL and SUPABASE_SECRET_KEY
+python3 tools/apply_contributions.py fetch --out snapshot.json          # needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN
 python3 tools/apply_contributions.py apply --snapshot snapshot.json --dry-run
 python3 tools/apply_contributions.py apply --snapshot snapshot.json --summary pr-body.md --ids ids.json
 python3 tools/apply_contributions.py mark-exported --ids ids.json --pr-url https://github.com/ARUBAGOV33/papiamento/pull/N
