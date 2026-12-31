@@ -71,6 +71,32 @@ for (let i = 0; i < words.length; i += 97) {
   if (f) failures.push(`AB headword ${JSON.stringify(words[i])} is marked unknown`);
 }
 
+// Nor may a word of the tense particles or the clock times (a, or), which are
+// not headwords.
+const unknown = (text) => checker.check(text, P, { unknownWords: true }).filter((x) => x.kind === "unknown").map((x) => x.text);
+for (const path of [["closed-classes", "particles.tsv"], ["numbers", "times.tsv"]]) {
+  const [head, ...rows] = readFileSync(join(root, "lexicon", ...path), "utf8").trim().split("\n").map((line) => line.split("\t"));
+  for (const row of rows) {
+    checks++;
+    const text = row[head.indexOf("pap")];
+    if (unknown(text).length) failures.push(`${row[0]} ${JSON.stringify(text)} is marked unknown: ${unknown(text).join(", ")}`);
+  }
+}
+
+// No AB headword, barbarismo or Curacao form may be among them, and a text that is
+// in no table (here: letters, not Papiamento) still gets the hint.
+const abWords = new Set(data.ab_words.split("\n"));
+const notAruban = new Set([...data.barbarismos.map((b) => b.wrong.toLowerCase()), ...data.variants.map((v) => v.curacao.toLowerCase())]);
+for (const w of (data.known_words || "").split("\n")) {
+  checks++;
+  if (abWords.has(w)) failures.push(`known word ${JSON.stringify(w)} is already an AB headword`);
+  if (notAruban.has(w)) failures.push(`known word ${JSON.stringify(w)} is a barbarismo or a Curacao form`);
+}
+for (const w of ["xqz", "orx", "ornan"]) {
+  checks++;
+  if (!unknown(w).includes(w)) failures.push(`${JSON.stringify(w)} is not marked unknown`);
+}
+
 if (failures.length) {
   console.log(failures.join("\n"));
   console.log(`\n${failures.length} of ${checks} checks failed`);

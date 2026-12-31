@@ -47,6 +47,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- The contribution tool's optional hint "Not in the AB 2018 word list" no longer marks *a* (the past particle) and *or* (clock times: 7 or). They are not headwords, so the hint now also reads `lexicon/closed-classes/particles.tsv` and `lexicon/numbers/times.tsv`. Every other check still uses the word list alone.
 - The check of what a visitor can reach no longer reports a leak when the database answers with a server error or not at all. Those checks now count as unanswered, and a real leak is still reported first.
 - The weekly export of the review board's decisions (`tools/apply_contributions.py`) no longer stops at the first real sentence. The validator refused punctuation, so one comma or question mark blocked everybody's answers. Also:
   - a decision the validator refuses, or an answer that cannot be read, is skipped and listed; the others go through;
