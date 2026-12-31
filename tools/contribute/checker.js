@@ -1,7 +1,7 @@
 // Live checks for Aruban Papiamento text, run in the browser while a teacher
 // types. Uses only the repo's own data (built into data/checks.js):
 //
-// - rules/rules.jsonl: the 49 machine rules (JavaScript-compatible patterns)
+// - rules/rules.jsonl: the machine rules (JavaScript-compatible patterns)
 // - lexicon/barbarismos/: Spanish and other forms that are not Aruban
 // - lexicon/variants/: Curacao spellings mapped to the Aruban form
 // - lexicon/words/: the AB 2018 word list, for the optional "not in the list" hint

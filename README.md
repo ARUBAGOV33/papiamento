@@ -21,12 +21,12 @@ This repository is an open, citable reference dataset for **Aruban Papiamento**:
 
 It holds:
 
-- every headword of the AB 2018 word list, with English, Dutch and Spanish translations;
+- every headword of the AB 2018 word list. The most frequent ones have English, Dutch and Spanish translations, almost all of them machine drafts;
 - numbers, days and months, loanwords, names and other closed word lists;
 - barbarismos (borrowed forms to avoid) with the Aruban form to use instead;
 - a map from Curaçao spellings to Aruban spellings;
 - spelling and grammar rules, in plain words and in a machine-readable form;
-- test sets for checking tools and models.
+- the first sentences for testing tools and models, still drafts.
 
 Every row says which source it comes from and on which printed page. Everything is plain text (tab-separated files) that opens in a spreadsheet, a text editor or any programming language.
 
@@ -59,7 +59,8 @@ _meta/            Conventions, schemas, invariants, known facts, allowlists, aud
 _templates/       Starter files: word row, grammar rule, source card, errata row,
                   audit row, contributor row, parallel prompt row
 lexicon/
-  words/A-Z/      words.tsv per letter: every AB 2018 headword with EN, NL, ES
+  words/A-Z/      words.tsv per letter: every AB 2018 headword; EN, NL and ES for
+                  the most frequent ones
   numbers/        Cardinals, ordinals, fractions and clock times
   calendar/       Days, months and public holidays
   barbarismos/    Forms to avoid, with the Aruban form to use instead
@@ -98,7 +99,7 @@ Milestones: **P0 Foundation** ✅ done · **P1 Clean data** 🟡 in progress · 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/progress-dark.svg">
-  <img alt="Progress: 16,218 words; 18% with English, 18% with Dutch, 18% with Spanish; 0% reviewed by the board; 49 of 80 flaggable grammar rules have a machine check. Measured error rate in the latest random audit: Words 0% (0 of 200); Word translations 3.3% (2 of 60); Numbers 0% (0 of 30); Curaçao → Aruba pairs 0% (0 of 40); Loanwords 0% (0 of 40); Grammar rules 0% (0 of 20)." src=".github/assets/progress-light.svg" width="100%">
+  <img alt="Progress: 16,218 words; 18% with English, 18% with Dutch, 18% with Spanish; 0% reviewed by the board; 68 of 99 flaggable grammar rules have a machine check. Measured error rate in the latest audit: Words 0% (0 of 200); Word translations 3.3% (2 of 60); Numbers 0% (0 of 30); Curaçao → Aruba pairs 0% (0 of 40); Loanwords 0% (0 of 40); Grammar rules 0% (0 of 20)." src=".github/assets/progress-light.svg" width="100%">
 </picture>
 
 | Table | Rows | Reviewed by the board | Measured error rate |
@@ -114,10 +115,10 @@ Milestones: **P0 Foundation** ✅ done · **P1 Clean data** 🟡 in progress · 
 | Verb forms (gerunds and participles) | 1,921 | 0 | not audited yet |
 | [Sentence prompts](corpus/parallel/) (English and Spanish; 45 held out for tests) | 300 | 0 | not audited yet |
 | Aruban Papiamento sentence translations | 0 | 0 | not audited yet |
-| [Grammar rules](grammar/) | 192 | 0 | 0% (0 of 20)<br><sub>95% CI 0–16.1%, checked by machine on 2026-10-17</sub> |
-| [Machine checker rules](rules/) | 49 | | not audited yet |
+| [Grammar rules](grammar/) | 211 | 0 | 0% (0 of 20)<br><sub>95% CI 0–16.1%, checked by machine on 2026-10-17</sub> |
+| [Machine checker rules](rules/) | 68 | | not audited yet |
 
-Measured error rate: the share of wrong rows in the latest random audit of the table against the source PDFs, with its 95% Wilson interval (CI). The audits are logged in [`_meta/audits.tsv`](_meta/audits.tsv). "Checked by machine" means software or an AI model did the checking, not yet a person.
+Measured error rate: the share of wrong rows in a sample of the table, checked against the source PDFs, with its 95% Wilson interval (CI). [`_meta/audits.tsv`](_meta/audits.tsv) logs the audits and how each sample was drawn. For the audits of October 2026 that was not fully recorded, so read their intervals as a rough guide. "Checked by machine" means software or an AI model did the checking, not yet a person.
 <!-- REPO-PROGRESS:END -->
 
 - Every headword of the AB 2018 word list is in `lexicon/words/A`–`Z`, checked against the printed law and the Papiamento.aw list. The most frequent words have machine-drafted English, Dutch and Spanish translations, marked `translated_by = machine` until a person reviews them. [Progress per letter](lexicon/words/README.md).
@@ -130,12 +131,17 @@ Measured error rate: the share of wrong rows in the latest random audit of the t
 - **Loanword origins (October 2026):** AB 2018 §12.2 lists Dutch, English and French loans together without saying which is which. 18 of the 21 loanwords marked `other` now have an origin taken from a dictionary or the brand owner, cited in the row: 13 English (including US brands such as kleenex and kodak), 3 French (caret, comer, comper), 1 Dutch (wak) and 1 Spanish (choller, from Latin-American Spanish *cholo*). rom, piks and coecoei stay `other`; their notes say what was checked. See [#37](https://github.com/ARUBAGOV33/papiamento/pull/37).
 - **Watchdog trial (October 2026):** before building the weekly watchdog, an AI decision model (TypeSafe's Jev) was tried on 902 test questions built from the repository's known errors. It found planted errors, but it could not tell Aruban from Curaçao spelling or right from wrong spelling. On the real word list, its doubts fell mostly on correct translations of Papiamento words that look like Spanish or English words (carne "sheep", casa "to marry"). So the watchdog will use the rules in [`rules/`](rules/), the source pages and the known facts, and the review board decides. Any model only proposes; people decide.
 - **Parallel sentences (set up October 2026):** the tables for everyday English and Spanish sentences and their Aruban Papiamento translations are ready in `corpus/parallel/`, with 15% held out in `eval/parallel/`, under CC0 so they can go to Common Voice. Batch 1 holds 300 everyday prompts (machine-drafted in English and Spanish, `draft` until a maintainer checks them): 255 in `corpus/parallel/`, 45 held out. There are no Papiamento translations yet. Teachers will write them through the contribution tool ([`tools/contribute/`](tools/contribute/)), published at <https://arubagov33.github.io/papiamento/>: sign-in by emailed code, two independent answers per item, the review board's decisions brought in by a weekly pull request. Everyone credited is listed in [`_meta/contributors.tsv`](_meta/contributors.tsv).
-- **Contribution tool (live since 19 October 2026):** <https://arubagov33.github.io/papiamento/>. Teachers sign in with an email code, check translations, translate words and write sentences; two people answer each item and the review board confirms. The privacy rules passed their tests in the database and from outside. On 5 November 2026 the database was found paused and was restored the same day; a check on Mondays, Wednesdays and Fridays now reports when it stops answering. Next: a pilot with 3–5 teachers. How it works: [`tools/contribute/`](tools/contribute/).
+- **Contribution tool (since 19 October 2026):** <https://arubagov33.github.io/papiamento/>. Teachers sign in with an email code, check translations, translate words and write sentences; two people answer each item and the review board confirms. **It has been down since late November 2026, so nobody can sign in at the moment:** the free database it used is switched off after a quiet week. It is moving to Cloudflare, with a server and database of its own, and every privacy rule is tested again there. A check on Mondays, Wednesdays and Fridays reports when the tool stops working. Next: open it again, then a pilot with 3–5 teachers. How it works: [`tools/contribute/`](tools/contribute/).
+- **Made ready for the teacher pilot (December 2026):** an audit of the whole project led to a round of repairs. The contribution tool no longer loses what people type, publishes a number instead of a name for people who don't want to be named, and is tested from sign-in to the weekly pull request. The checker has 68 rules instead of 49, after [29 test sentences](https://github.com/ARUBAGOV33/papiamento/issues/43) from the first outside contributor. The next release adds a spelling dictionary.
 - The milestones line, the chart and the table above are rebuilt from the data after every change. While a table has no rows, a "Still empty" line under the table names it.
 
 ## How to use it
 
 ### Teachers and linguists
+
+**To help, start with the [contribution tool](https://arubagov33.github.io/papiamento/).** You sign in with your email, and need no GitHub account and no programming. If it says it is not working, use the forms under [How to contribute](#how-to-contribute).
+
+To look something up:
 
 1. Open a letter folder, for example [`lexicon/words/`](lexicon/words/), then a letter, then `words.tsv`. GitHub shows the file as a table you can search.
 2. To work with it in Excel or Google Sheets, use the **Download raw file** button above the table, then open the file in your spreadsheet. If Excel asks for the file origin or encoding, choose **UTF-8**, or letters like ñ will show up wrong.
@@ -186,12 +192,14 @@ Each release also ships the tables as JSON Lines files, with a dataset card and 
 
 ## How to contribute
 
-Teachers, linguists and other speakers are the most valuable contributors. You can:
+Teachers, linguists and other speakers are the most valuable contributors. The easiest way is the [contribution tool](https://arubagov33.github.io/papiamento/): check translations, translate words and write sentences, without a GitHub account.
+
+With a free GitHub account you can also:
 
 1. fix or add a translation;
 2. report a wrong word or spelling;
 3. propose a rule;
-4. add a test case for the writing auditor (the auditor is coming soon).
+4. send a sentence with a mistake that our checker misses.
 
 Each can be done through a simple form, with no code. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -231,7 +239,7 @@ People decide; machines help. Parts of this dataset were made with the help of A
 - drafting the English, Dutch and Spanish translations;
 - restating the spelling and grammar rules from the source books, and writing the machine-readable rules and the tools.
 
-Every piece was checked by a separate run that compared it with the page images; for translations, a second model checked each cell. The maintainer decided every conflict between sources (see [`sources/errata.tsv`](sources/errata.tsv)).
+Every piece was checked by a separate AI run that compared it with the page images; for translations, a second model checked each cell. No teacher or linguist has reviewed the data yet. The maintainer decided every conflict between sources (see [`sources/errata.tsv`](sources/errata.tsv)).
 
 Anything a machine made stays `draft`, and machine translations are marked `translated_by = machine`. A row becomes `reviewed` only when a person on the review board has checked it against the source page.
 
@@ -247,9 +255,9 @@ AI models are not listed as authors, because they cannot take responsibility for
 | Source PDFs | `sources/pdf/` | Each file keeps its own terms, recorded in `sources/sources.tsv` | |
 | Voice recordings (planned) | | CC0 | |
 
-The licences cover what this project's contributors wrote. Text reproduced from a source keeps that source's terms: see `sources/sources.tsv`, and `corpus/manifest.tsv` for corpus files.
+The licences cover what this project's contributors wrote. Text reproduced from a source keeps that source's terms: see `sources/sources.tsv`.
 
-The AB 2018 law is public domain. The Departamento di Enseñansa books are republished with permission from the Departamento di Enseñansa, granted through the Minister of Education and Innovation. The permission records are in `sources/permissions/`.
+The AB 2018 law is public domain. The Departamento di Enseñansa books are republished with permission from the Departamento di Enseñansa, granted verbally through the Minister of Education and Innovation on 15 October 2026. The written confirmation is still pending: see [`sources/permissions/`](sources/permissions/).
 
 To attribute the data, write: "Papiamento Open Data contributors, https://github.com/ARUBAGOV33/papiamento, CC BY 4.0".
 
@@ -269,9 +277,9 @@ To refer to the dataset in general, use the DOI that always points to the latest
 
 The project is run by its maintainers, [@ARUBAGOV33](https://github.com/ARUBAGOV33) and [@victorgomesrt-rgb](https://github.com/victorgomesrt-rgb), and a review board of Aruban teachers and linguists. The board is being recruited. Until it has at least two members, the maintainers do its work.
 
-Changes to language content need an approving review from a code owner. Only review-board members can mark a row `reviewed`. See [GOVERNANCE.md](GOVERNANCE.md) for roles, approvals, disputes and releases.
+The rules ask for an approving review from a code owner on every change to language content. Only review-board members can mark a row `reviewed`. See [GOVERNANCE.md](GOVERNANCE.md) for roles, approvals, disputes and releases.
 
-Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security or privacy problem in private, see [SECURITY.md](SECURITY.md).
 
 ## Acknowledgements
 

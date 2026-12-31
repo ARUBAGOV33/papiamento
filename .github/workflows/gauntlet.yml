@@ -17,15 +17,24 @@ jobs:
       matrix:
         include:
           - python-version: '3.9'
-            os: ubuntu-24.04   # ubuntu-latest is now Ubuntu 26.04, which has no Python 3.9 build
+            os: ubuntu-24.04
           - python-version: '3.12'
-            os: ubuntu-latest
+            os: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v7.0.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: ${{ matrix.python-version }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Build the checker's data from the rules
+        # tools/contribute/data/checks.js is a copy of rules/, barbarismos and
+        # variants. "Refresh generated files" commits it after the merge.
+        run: python3 tools/contribute/build_sample.py --checks
 
       - name: Unit tests
         run: python3 -m unittest discover -s tests -v
@@ -42,11 +51,8 @@ jobs:
       - name: Rule tests in JavaScript
         run: node tools/test_rules.mjs
 
-      - name: Contribution tool checks match the rules
-        # tools/contribute/data/checks.js is a generated copy of rules/,
-        # barbarismos and variants. Without this step a stale copy only
-        # fails the "Contribution site" deploy after the merge (PR #30).
-        run: node tools/contribute/test_checker.mjs || { echo "::error::tools/contribute/data/checks.js is out of date. Run python3 tools/contribute/build_sample.py and commit tools/contribute/data/."; exit 1; }
+      - name: The contribution tool's checker passes every rule test
+        run: node tools/contribute/test_checker.mjs
 
       - name: Release files build
         run: python3 tools/build_dist.py --check
@@ -57,7 +63,7 @@ jobs:
 
       - name: Upload report
         if: always()
-        uses: actions/upload-artifact@v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gauntlet-${{ matrix.python-version }}
           path: gauntlet.json

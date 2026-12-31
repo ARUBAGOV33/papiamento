@@ -6,15 +6,58 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added (word list, dictionary, word classes)
+
+- A word list (`pap-AW-words.txt`) and a spelling dictionary for LibreOffice (`papiamento-aruba.oxt`) and other programs that use Hunspell (`pap_AW.dic`, `pap_AW.aff`), in every release from the next one on. It knows the plural *-nan* and *cumpr'e*, and suggests the Aruban form for Curaçao spellings.
+- `words.jsonl` says for 4,300 words (27%) what they can be (`word_class`: verb, noun, pronoun ...), with the printed evidence (`word_class_evidence`). `pos` still holds only what the law prints. `python3 tools/word_classes.py --review` lists 70 verbs whose translation gives only a noun.
+- The **Page check** workflow: every headword and verb form must be on the PDF page it cites, and every headword of the official list must have a row.
+
 ### Added
 
-- The **Contribution database check** workflow and `tools/contribute/supabase/check_database_up.mjs`: on Mondays, Wednesdays and Fridays they check that the contribution tool's sign-in service answers and a table can be read, and the run fails if not. The database was found paused on 5 November 2026, and was restored the same day; the website had kept loading, so nothing showed the problem. `tools/contribute/supabase/README.md` says what to do when it happens.
+- 19 new grammar rules with a machine check, and two rules that catch more: 68 machine rules instead of 49. They come from 29 sentences with mistakes sent in [issue 43](https://github.com/ARUBAGOV33/papiamento/issues/43). Each rule cites the printed page. In the text of the five official books (76,000 words) they flag one place: *akinannan*, which the book itself calls incorrect.
+- `eval/checker/sentences.tsv`: test sentences for the checker, each with one mistake and its correction, and `tools/eval_checker.mjs`, which reports what is caught, what is missed and every false alarm. The first 29 are drafts, sent by the same contributor and written with the help of an AI model. The rules were written from them, so they show that nothing broke, not how good the checker is.
+- The **Contribution database check** workflow: on Mondays, Wednesdays and Fridays it checks that the contribution tool works, and an outage opens one issue. The free Supabase database was found paused on 5 November 2026 and again later that month, while the website kept loading, so nothing showed the problem.
+- The contribution tool's website, ready for the first teachers:
+  - what someone types is kept until it is saved, through a lost connection, a reload, a failed save and a sign-in that expired. Going offline for a moment used to erase it;
+  - when the database is down, the tool says so. It used to say the person's email address was wrong;
+  - an answer whose reply got lost is recognised as saved, instead of "Someone else was first" or a second copy;
+  - people working side by side rarely get the same word. With a fixed order, a simulation had 28% of the answers of three people refused; now it is 2%;
+  - people can change their name, and the consent text says that a licence cannot be taken back and that a CC0 sentence may be used without naming its author;
+  - a first round of 150 words to check and 50 to translate, next to the 300 sentences, so the work has an end;
+  - an optional public contact address (repository variable `CONTACT_EMAIL`).
+- The **Contribution tool tests** workflow: three teachers and a board member use the tool in a real browser with the real access rules, from sign-in to a weekly sync that passes the gauntlet.
+- The contribution tool runs on Cloudflare: the website, its own small server and its database (`tools/contribute/cloudflare/`). It used a free Supabase project, which is paused after a quiet week. <https://arubagov33.github.io/papiamento/> stays the address to share and sends people on.
+  - The access rules moved one by one, and a test tries each of them from outside, in Cloudflare's own engine.
+  - Signing in stays a 6-digit code by email. Codes allow five tries, and there is a limit to how many are sent.
+  - Saving an answer takes one request instead of eight, and the page no longer loads a library of its own for the database.
+  - `move-from-supabase.sql` moves the people and their work.
+- The rules of the contribution tool, ready for the teacher pilot:
+  - Handles are numbers (`contributor-12`). They used to be made from the person's name, also for people who asked not to be named.
+  - "I don't know this word" and three times "Not sure" no longer use up one of a word's two answers; after five answers of any kind the word goes to the board.
+  - When every board member took part in an item, a maintainer who did not may decide it. Until now nobody could. GOVERNANCE.md says so too.
+  - The board can only decide items that are ready, there are limits per person per day, an account can be switched off, and the same sentence cannot be saved twice.
+
+### Changed
+
+- The README, the Hugging Face dataset card, GOVERNANCE.md and the audit note say what is true today: 18% of the words have translations, almost all of them machine drafts; the sentence prompts were drafted by an AI model; the written permission for the Departamento di Enseñansa books is pending; branch protection is off; and how the October 2026 audit samples were drawn was not fully recorded. The contribution tool is now the first thing a teacher sees.
+- An outage of the contribution tool's database gives one alarm: an issue that opens and closes by itself. It used to turn three workflows red, week after week.
+- Workflows name every action by its exact commit and run on fixed versions of Ubuntu and Node. Dependabot proposes updates once a month. A release now runs in three jobs, so the Hugging Face token and the right to write to the repository are never in the same job as the code that builds the files.
+- A new rule needs only its own files. The Gauntlet builds the contribution tool's copy of the rules fresh, and a workflow commits it after the merge. The committed copies no longer carry a commit number that made pull requests clash.
+- `SECURITY.md`: how to report a security or privacy problem in private, and what the contribution tool stores.
 
 ### Fixed
 
 - The contribution tool's optional hint "Not in the AB 2018 word list" no longer marks *a* (the past particle) and *or* (clock times: 7 or). They are not headwords, so the hint now also reads `lexicon/closed-classes/particles.tsv` and `lexicon/numbers/times.tsv`. Every other check still uses the word list alone.
-- `check_anon_access.mjs` no longer says "the public key can reach data" when the database answers with a server error or not at all. Those checks now count as unanswered: the run still fails, but says the database is down or waking up, and a real leak is still reported first.
+- The check of what a visitor can reach no longer reports a leak when the database answers with a server error or not at all. Those checks now count as unanswered, and a real leak is still reported first.
+- The weekly export of the review board's decisions (`tools/apply_contributions.py`) no longer stops at the first real sentence. The validator refused punctuation, so one comma or question mark blocked everybody's answers. Also:
+  - a decision the validator refuses, or an answer that cannot be read, is skipped and listed; the others go through;
+  - curly quotes, long dashes and hidden characters from phones and pasted text become plain;
+  - closing a sync pull request without merging gives its decisions back in the next sync;
+  - people who do not want to be named are never exported under a handle made from their name, and a later change of that setting is followed;
+  - a word without any translation cannot become `reviewed`, and a corrected sentence credits the people who checked the correction;
+  - a fork's branch name can no longer pause the sync, and text from contributors cannot mention people or close issues in the pull request.
 - The Gauntlet's Python 3.9 job runs on Ubuntu 24.04. GitHub's `ubuntu-latest` moved to Ubuntu 26.04, which has no Python 3.9 build, so the job failed on every pull request before any test ran.
+- The contribution tool's answer buttons (Check translations and Rate sentences) fit their labels on phones in Papiamento (board card BUG-13). A phone-only style kept every label on one line, so "No ta corecto", "No ta sigur" and "Mester un coreccion" ran past the button edge at 375 px. Labels now wrap inside the button; on a phone the icon sits above the label on every button, and the buttons in a row keep the same height.
 
 ## [0.2.0] - 2026-10-20
 

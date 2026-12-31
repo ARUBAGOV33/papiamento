@@ -116,6 +116,9 @@
     "aruban_text": [
       "pap"
     ],
+    "sentence_text": [
+      "pap"
+    ],
     "unique_together": [
       [
         "prompt_id",

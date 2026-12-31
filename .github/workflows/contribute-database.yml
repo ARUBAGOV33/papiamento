@@ -1,37 +1,38 @@
 name: Contribution database check
 
-# Three times a week, or by hand: check that the contribution tool's database
-# (Supabase) is up. A paused project loses its address, so the website still
-# loads but nobody can sign in. A failed run is the alarm: GitHub emails the
-# person who last changed the schedule below.
+# Three times a week, or by hand: does the contribution tool work? The website
+# loads, the server and its database answer, and sign-in codes can be sent. An
+# outage gives one alarm: an issue with the label database-down, assigned to a
+# maintainer. It is closed when the tool works again.
 #
-# Needs: variable SUPABASE_URL and secret SUPABASE_SECRET_KEY, as the sync does.
-# It reads at most one row id and changes nothing.
+# Needs only the repository variable CONTRIBUTE_URL, the tool's address. No secrets.
 
 on:
   workflow_dispatch:
   schedule:
     - cron: '23 7 * * 1,3,5'   # Mondays, Wednesdays and Fridays 07:23 UTC
-  push:
-    branches: [main]
-    paths:
-      - 'tools/contribute/supabase/check_database_up.mjs'
-      - '.github/workflows/contribute-database.yml'
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
-  database-up:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  tool-works:
+    if: vars.CONTRIBUTE_URL != ''   # not set up yet (tools/contribute/cloudflare/README.md)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Check that the database answers
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Check that the tool works, and open or close the issue
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: node tools/contribute/supabase/check_database_up.mjs
+          CONTRIBUTE_URL: ${{ vars.CONTRIBUTE_URL }}
+          GH_TOKEN: ${{ github.token }}
+          ALARM_ASSIGNEE: victorgomesrt-rgb
+        run: bash .github/scripts/database-alarm.sh

@@ -22,16 +22,13 @@ Needs PyMuPDF and Pillow (the validator itself needs neither):
     python3 tools/contribute/build_sample.py
 """
 
+import argparse
 import collections
 import csv
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
-
-import fitz  # PyMuPDF
-from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -178,6 +175,7 @@ def load_rules():
 
 
 def word_frequencies():
+    import fitz  # PyMuPDF
     tok = re.compile(r"[a-zñ]+(?:'[a-zñ]+)?")
     counts = collections.Counter()
     for sid, pages in FREQ_PDFS:
@@ -189,6 +187,7 @@ def word_frequencies():
 
 def find_entry(page, lemma):
     """Return the rectangle of the word-list line that prints `lemma`."""
+    import fitz  # PyMuPDF
     words = page.get_text("words")
     lines = collections.defaultdict(list)
     for w in words:
@@ -215,6 +214,8 @@ def find_entry(page, lemma):
 def render_crop(doc, row, out_path, column=False):
     """Crop the word-list page around the entry: the full width (four columns)
     or, for phones, only the entry's own column."""
+    from PIL import Image, ImageDraw
+    import fitz  # PyMuPDF
     pdf_index = int(row["page"]) + AB_WORDLIST_OFFSET - 1
     page = doc[pdf_index]
     rect = find_entry(page, row["lemma"])
@@ -291,23 +292,9 @@ def js(name, obj):
         name, json.dumps(obj, ensure_ascii=False, indent=1))
 
 
-def main():
-    words = load_words()
-    by_id = {r["id"]: r for r in words}
-    forms = ab_forms(words)
-    rules = load_rules()
-    barbarismos = read_tsv(ROOT / "lexicon" / "barbarismos" / "barbarismos.tsv")
-    variants = read_tsv(ROOT / "lexicon" / "variants" / "curacao-aruba.tsv")
-    loans = [line.strip() for line in (ROOT / "_meta" / "allowlists" / "accented-loans.txt").read_text(encoding="utf-8").splitlines()
-             if line.strip() and not line.startswith("#")]
-    prompts = read_tsv(HERE / "prompts.tsv")
-    strings = read_tsv(HERE / "ui-strings.tsv")
-    commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
-                            capture_output=True, text=True).stdout.strip()
-
-    problems = check_pap_strings(strings, forms, rules, barbarismos, variants)
-    for p in problems:
-        print("pap text:", p)
+def sample_data(by_id, prompts):
+    """The sample words with their crops of the printed page, and the prompts."""
+    import fitz  # PyMuPDF
 
     doc = fitz.open(ROOT / "sources" / "pdf" / "AB2018.pdf")
     (HERE / "crops").mkdir(exist_ok=True)
@@ -334,17 +321,38 @@ def main():
     translate = sorted((word_item(by_id[i], "translate") for i in TRANSLATE_IDS),
                        key=lambda x: (-x["freq"], x["lemma"].lower()))
 
-    sample = {
-        "built_from_commit": commit,
+    return {
         "review": review,
         "translate": translate,
         "translate_order": FREQ_LABEL,
         "prompts": prompts,
         "pdf_href": "../../sources/pdf/AB2018.pdf",
     }
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--checks", action="store_true",
+                    help="only data/checks.js and data/strings.js; needs no PyMuPDF or Pillow")
+    args = ap.parse_args(argv)
+    words = load_words()
+    by_id = {r["id"]: r for r in words}
+    forms = ab_forms(words)
+    rules = load_rules()
+    barbarismos = read_tsv(ROOT / "lexicon" / "barbarismos" / "barbarismos.tsv")
+    variants = read_tsv(ROOT / "lexicon" / "variants" / "curacao-aruba.tsv")
+    loans = [line.strip() for line in (ROOT / "_meta" / "allowlists" / "accented-loans.txt").read_text(encoding="utf-8").splitlines()
+             if line.strip() and not line.startswith("#")]
+    prompts = read_tsv(HERE / "prompts.tsv")
+    strings = read_tsv(HERE / "ui-strings.tsv")
+
+    problems = check_pap_strings(strings, forms, rules, barbarismos, variants)
+    for p in problems:
+        print("pap text:", p)
+
+    sample = None if args.checks else sample_data(by_id, prompts)
     in_ab = lambda w: w.lower() in forms
     checks = {
-        "built_from_commit": commit,
         "rules": rules,
         "barbarismos": [{"id": b["id"], "wrong": b["wrong"], "right": b["right"].split("; "),
                          "reason": b["reason"], "rule_id": b["rule_id"], "notes": b["notes"],
@@ -362,14 +370,13 @@ def main():
         ui["pap_status"][s["key"]] = s["pap_status"]
 
     (HERE / "data").mkdir(exist_ok=True)
-    (HERE / "data" / "sample.js").write_text(js("CONTRIB_SAMPLE", sample), encoding="utf-8")
+    if sample:
+        (HERE / "data" / "sample.js").write_text(js("CONTRIB_SAMPLE", sample), encoding="utf-8")
     (HERE / "data" / "checks.js").write_text(js("CONTRIB_CHECKS", checks), encoding="utf-8")
     (HERE / "data" / "strings.js").write_text(js("CONTRIB_STRINGS", ui), encoding="utf-8")
-    print("built %d review words, %d translate words, %d prompts, %d rules, %d barbarismos, "
-          "%d variants, %d AB forms, %d interface strings (from %s)" % (
-              len(review), len(translate), len(prompts), len(rules), len(barbarismos),
-              len(variants), len(forms), len(strings), commit))
-    for w in translate:
+    print("built %d rules, %d barbarismos, %d variants, %d AB forms, %d interface strings" % (
+        len(rules), len(barbarismos), len(variants), len(forms), len(strings)))
+    for w in sample["translate"] if sample else []:
         print("  translate %s %-12s count %d" % (w["id"], w["lemma"], w["freq"]))
     return 1 if problems else 0
 

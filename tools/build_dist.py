@@ -3,8 +3,9 @@
 
 dist/ is never committed. It holds what a release ships: one JSONL file per
 table, the grammar rules as JSONL, an auditor-ready rule_pack.json, the
-Hugging Face dataset card (README.md), a manifest with counts and checksums,
-and RELEASE_NOTES.md with the number of rows per status.
+Hugging Face dataset card (README.md), a word list and a spell-check dictionary
+(build_dictionary.py), a manifest with counts and checksums, and RELEASE_NOTES.md
+with the number of rows per status.
 
 Multi-value cells ("house; home") become JSON lists. Empty cells stay "".
 
@@ -28,7 +29,9 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_dictionary  # noqa: E402
 import validate  # noqa: E402  (front matter and section parsing)
+import word_classes  # noqa: E402
 
 LIST_FIELDS = {"alt", "en", "nl", "es", "reviewed_by", "translated_by", "right", "authors", "features", "related"}
 TABLES = [
@@ -184,7 +187,10 @@ def build(out, version, hf_repo="ARUBAGOV33/papiamento"):
                     c["file"] = os.path.basename(path)[:-4]
                 rows.append(c)
         if name == "words":
+            classes = word_classes.word_classes()
             for r in rows:
+                r["word_class"] = [c for c, _ in classes.get(r["id"], [])]
+                r["word_class_evidence"] = [e for _, e in classes.get(r["id"], [])]
                 first = next((ch for ch in r["lemma"] if ch.isalpha()), "")
                 r["letter"] = validate.strip_accents(first).upper() if first else ""
         data[name] = rows
@@ -201,6 +207,7 @@ def build(out, version, hf_repo="ARUBAGOV33/papiamento"):
     os.makedirs(out, exist_ok=True)
     for name in data:
         write_jsonl(os.path.join(out, name + ".jsonl"), data[name])
+    build_dictionary.write(out, version)
     pack = {
         "name": "papiamento-aruba-rule-pack",
         "version": version,

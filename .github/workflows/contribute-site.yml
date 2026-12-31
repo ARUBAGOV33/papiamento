@@ -1,13 +1,14 @@
 name: Contribution site
 
-# Builds the contribution tool (tools/contribute/) and publishes it with
-# GitHub Pages at https://arubagov33.github.io/papiamento/.
+# Builds the contribution tool (tools/contribute/) and publishes it on Cloudflare:
+# the website, its server and its database. After that, the address people already
+# know, https://arubagov33.github.io/papiamento/, sends them on to it.
 #
-# It runs on every push to main that changes the tool or the data it shows,
-# and by hand. Needs (DESIGN.md §11): Pages source "GitHub Actions", and the
-# repository variables SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Both are
-# public by design: the database's access rules decide what they can reach
-# (tools/contribute/supabase/README.md). build_site.py refuses a secret key.
+# It runs on every push to main that changes the tool or the data it shows, and by
+# hand. Until it is set up (tools/contribute/cloudflare/README.md) it only builds.
+#
+# Needs: variable CONTRIBUTE_URL (the tool's address); secrets CLOUDFLARE_ACCOUNT_ID,
+# CLOUDFLARE_API_TOKEN, BREVO_API_KEY and MAIL_FROM; Pages source "GitHub Actions".
 
 on:
   push:
@@ -25,53 +26,132 @@ on:
       - 'rules/**'
       - 'grammar/**'
       - '.github/workflows/contribute-site.yml'
+      - '.github/scripts/cloudflare-deploy.sh'
   workflow_dispatch:
+    inputs:
+      first_time:
+        description: 'First time only: make the database, publish nothing yet'
+        type: boolean
+        default: false
 
 permissions: {}
 
 concurrency:
-  group: pages
+  group: contribute-site
   cancel-in-progress: false
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@v7.0.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
 
       - name: Install PyMuPDF and Pillow
         run: python3 -m pip install --quiet pymupdf==1.28.2 pillow==12.3.0
 
       - name: Check the live checks
-        run: node tools/contribute/test_checker.mjs
+        run: |
+          python3 tools/contribute/build_sample.py --checks
+          node tools/contribute/test_checker.mjs
 
       - name: Build the site
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-        run: python3 tools/contribute/build_site.py --out _site --live --vendor
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}   # optional: the project's public address
+        run: python3 tools/contribute/build_site.py --out _site --live --first-round
 
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          name: site
+          path: _site
+          retention-days: 7
+
+  cloudflare:
+    needs: build
+    # Only from main: there is one tool and one database. The variable comes last in
+    # the setup, so a merge in between does not open the tool while it is still empty.
+    if: github.ref == 'refs/heads/main' && (vars.CONTRIBUTE_URL != '' || inputs.first_time)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
           path: _site
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
+      # Pinned by checksum in package-lock.json; no install scripts of packages run.
+      - name: Install Cloudflare's tool
+        run: npm ci --ignore-scripts --no-audit --no-fund --prefix tools/contribute/cloudflare
+
+      - name: Every access rule, before anything is published
+        run: node tools/contribute/cloudflare/tests/api.mjs
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+
+      - name: Publish the database, the server and the website
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          FIRST_TIME: ${{ inputs.first_time }}
+        run: bash .github/scripts/cloudflare-deploy.sh
+
+      - name: Check that it works, and that nothing is open to visitors
+        if: ${{ !inputs.first_time }}
+        env:
+          CONTRIBUTE_URL: ${{ vars.CONTRIBUTE_URL }}
+          CHECK_WAIT_SECONDS: '15'
+        run: |
+          node tools/contribute/cloudflare/check_up.mjs
+          node tools/contribute/cloudflare/check_access.mjs
+
+  # Only after the new address has passed its checks.
+  old-address:
+    needs: cloudflare
+    if: ${{ !inputs.first_time }}
+    runs-on: ubuntu-24.04
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the page that sends people on
+        env:
+          CONTRIBUTE_URL: ${{ vars.CONTRIBUTE_URL }}
+        run: python3 tools/contribute/build_site.py --out _site_forward --forward "$CONTRIBUTE_URL"
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site_forward
+
       - id: deployment
-        uses: actions/deploy-pages@v5.0.1
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

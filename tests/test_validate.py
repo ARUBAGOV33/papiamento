@@ -110,7 +110,7 @@ class TestValidRepo(GauntletCase):
         # classes, names, verb forms, errata, sources, known-facts, audits,
         # milestones, contributors, and the parallel prompts and pairs in corpus/
         # and eval/: every registry table has a file.
-        self.assertEqual(len(ctx.files), 21)
+        self.assertEqual(len(ctx.files), 22)
         self.assertEqual(ctx.facts_checked, ctx.facts_total)  # e.g. fact-0009: 7 -> shete
         self.assertEqual(ctx.facts_pending_ids, [])
 
@@ -123,7 +123,7 @@ class TestValidRepo(GauntletCase):
         self.assertTrue(report["ok"])
         self.assertEqual(sorted(report["gates"]), validate.GATES)
         self.assertEqual(report["findings"], [])
-        self.assertEqual(report["files_checked"], 21)
+        self.assertEqual(report["files_checked"], 22)
         self.assertGreater(report["rows_checked"], 5)
 
     def test_cli_human_output_and_exit_one(self):

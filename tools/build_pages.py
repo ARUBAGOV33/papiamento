@@ -431,7 +431,7 @@ def readme_block(rs):
             n, e, p, _, _ = audit_numbers(audits[key])
             audited.append("%s %s%% (%s of %s)" % (label, pct1(p), fmt(e), fmt(n)))
     if audited:
-        alt += " Measured error rate in the latest random audit: %s." % "; ".join(audited)
+        alt += " Measured error rate in the latest audit: %s." % "; ".join(audited)
 
     def rate(key):
         return error_rate(audits[key]) if key in audits else "not audited yet"
@@ -469,8 +469,10 @@ def readme_block(rs):
         "| [Grammar rules](grammar/) | %s | %s | %s |" % (fmt(rs["grammar"]), fmt(rs["grammar_reviewed"]), rate("grammar")),
         "| [Machine checker rules](rules/) | %s | | %s |" % (fmt(rs["machine"]), rate("rules")),
         "",
-        "Measured error rate: the share of wrong rows in the latest random audit of the table against the source "
-        "PDFs, with its 95% Wilson interval (CI). The audits are logged in [`_meta/audits.tsv`](_meta/audits.tsv)."
+        "Measured error rate: the share of wrong rows in a sample of the table, checked against the source PDFs, "
+        "with its 95% Wilson interval (CI). [`_meta/audits.tsv`](_meta/audits.tsv) logs the audits and how each "
+        "sample was drawn. For the audits of October 2026 that was not fully recorded, so read their intervals as "
+        "a rough guide."
         + (" \"Checked by machine\" means software or an AI model did the checking, not yet a person."
            if any(machine_only(audits[k]) for k, _ in AUDIT_TABLES if k in audits) else ""),
     ]

@@ -1,0 +1,50 @@
+name: Page check
+
+# Every headword and verb form must be on the PDF page it cites, and every
+# headword of the official list must have a row (tools/check_pages.py). Also
+# tries the spelling dictionary in the real Hunspell.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lexicon/**'
+      - 'sources/**'
+      - 'tools/check_pages.py'
+      - 'tools/build_dictionary.py'
+      - 'tools/word_classes.py'
+      - 'tests/test_dictionary.py'
+      - '.github/workflows/page-check.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lexicon/**'
+      - 'sources/**'
+      - 'tools/check_pages.py'
+      - '.github/workflows/page-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+
+      - name: Every word is on its page
+        run: |
+          python3 -m pip install --quiet pymupdf==1.28.2
+          python3 tools/check_pages.py
+
+      - name: The dictionary works in Hunspell
+        run: |
+          sudo apt-get install -y -qq hunspell >/dev/null
+          python3 -m unittest tests.test_dictionary -v
