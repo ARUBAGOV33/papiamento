@@ -6,14 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Added (word list, dictionary, word classes)
+## [0.3.0] - 2026-12-31
 
-- A word list (`pap-AW-words.txt`) and a spelling dictionary for LibreOffice (`papiamento-aruba.oxt`) and other programs that use Hunspell (`pap_AW.dic`, `pap_AW.aff`), in every release from the next one on. It knows the plural *-nan* and *cumpr'e*, and suggests the Aruban form for Curaçao spellings.
-- `words.jsonl` says for 4,300 words (27%) what they can be (`word_class`: verb, noun, pronoun ...), with the printed evidence (`word_class_evidence`). `pos` still holds only what the law prints. `python3 tools/word_classes.py --review` lists 70 verbs whose translation gives only a noun.
-- The **Page check** workflow: every headword and verb form must be on the PDF page it cites, and every headword of the official list must have a row.
+68 machine rules instead of 49, a spelling dictionary, and word classes for 4,300 words. No id changed and no row or column was removed. Apart from the errata, no row has been reviewed yet. The contribution tool described below has been offline since late November 2026; it opens again once it runs on Cloudflare.
 
 ### Added
 
+- A word list (`pap-AW-words.txt`) and a spelling dictionary for LibreOffice (`papiamento-aruba.oxt`) and other programs that use Hunspell (`pap_AW.dic`, `pap_AW.aff`), in every release from this one on. It knows the plural *-nan* and *cumpr'e*, and suggests the Aruban form for Curaçao spellings.
+- `words.jsonl` says for 4,300 words (27%) what they can be (`word_class`: verb, noun, pronoun ...), with the printed evidence (`word_class_evidence`). `pos` still holds only what the law prints. `python3 tools/word_classes.py --review` lists 70 verbs whose translation gives only a noun.
+- The **Page check** workflow: every headword and verb form must be on the PDF page it cites, and every headword of the official list must have a row.
 - 19 new grammar rules with a machine check, and two rules that catch more: 68 machine rules instead of 49. They come from 29 sentences with mistakes sent in [issue 43](https://github.com/ARUBAGOV33/papiamento/issues/43). Each rule cites the printed page. In the text of the five official books (76,000 words) they flag one place: *akinannan*, which the book itself calls incorrect.
 - `eval/checker/sentences.tsv`: test sentences for the checker, each with one mistake and its correction, and `tools/eval_checker.mjs`, which reports what is caught, what is missed and every false alarm. The first 29 are drafts, sent by the same contributor and written with the help of an AI model. The rules were written from them, so they show that nothing broke, not how good the checker is.
 - The **Contribution database check** workflow: on Mondays, Wednesdays and Fridays it checks that the contribution tool works, and an outage opens one issue. The free Supabase database was found paused on 5 November 2026 and again later that month, while the website kept loading, so nothing showed the problem.
@@ -26,7 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - a first round of 150 words to check and 50 to translate, next to the 300 sentences, so the work has an end;
   - an optional public contact address (repository variable `CONTACT_EMAIL`).
 - The **Contribution tool tests** workflow: three teachers and a board member use the tool in a real browser with the real access rules, from sign-in to a weekly sync that passes the gauntlet.
-- The contribution tool runs on Cloudflare: the website, its own small server and its database (`tools/contribute/cloudflare/`). It used a free Supabase project, which is paused after a quiet week. <https://arubagov33.github.io/papiamento/> stays the address to share and sends people on.
+- The contribution tool can run on Cloudflare: the website, its own small server and its database (`tools/contribute/cloudflare/`). It is not switched on yet. Until now the tool used a free Supabase project, which is paused after a quiet week. <https://arubagov33.github.io/papiamento/> stays the address to share and will send people on.
   - The access rules moved one by one, and a test tries each of them from outside, in Cloudflare's own engine.
   - Signing in stays a 6-digit code by email. Codes allow five tries, and there is a limit to how many are sent.
   - Saving an answer takes one request instead of eight, and the page no longer loads a library of its own for the database.
@@ -173,6 +174,7 @@ First public release. 16,218 words, 159 numbers, 19 calendar terms, 42 barbarism
 - Removed the machine translation of `skit` ("sketch"): the law lists it among words from Dutch sch-.
 - Known facts now wait while the checked cell is empty, since an empty cell means "not known yet".
 
-[Unreleased]: https://github.com/ARUBAGOV33/papiamento/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/ARUBAGOV33/papiamento/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ARUBAGOV33/papiamento/releases/tag/v0.3.0
 [0.2.0]: https://github.com/ARUBAGOV33/papiamento/releases/tag/v0.2.0
 [0.1.0]: https://github.com/ARUBAGOV33/papiamento/releases/tag/v0.1.0
