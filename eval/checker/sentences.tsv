@@ -1,0 +1,30 @@
+id	text	expected	rule_ids	split	source	page	author	batch	status	reviewed_by	notes
+tst-000001	Mi a mester bay.	Mi mester a bay.	RULE_MOR_MODAL_A_001	dev	MOR2010	40	cristiansotogarciaxatech	issue-43	draft		
+tst-000002	El ta na cas.	E ta na cas.	RULE_MOR_PRON_003	dev	MOR2010	54	cristiansotogarciaxatech	issue-43	draft		
+tst-000003	E a bisa mi.	El a bisa mi.	RULE_MOR_PRON_004	dev	MOR2010	54	cristiansotogarciaxatech	issue-43	draft		
+tst-000004	E ta logico cu e no a bin.	Ta logico cu e no a bin.	RULE_SYN_IMPERS_001	dev	SIN2015	10	cristiansotogarciaxatech	issue-43	draft		
+tst-000005	Cu e no a logra su meta, e ta logico.	Cu e no a logra su meta, ta logico.		dev	SIN2015	10	cristiansotogarciaxatech	issue-43	draft		No rule: at the end of a sentence e often refers to something.
+tst-000006	Mi ta ta na cas.	Mi ta na cas.	RULE_GRA_MODAL_TA_001	dev	MOR2010	39	cristiansotogarciaxatech	issue-43	draft		
+tst-000007	Pedro traha a na hotel ayera.	Pedro a traha na hotel ayera.		dev	MOR2010	40	cristiansotogarciaxatech	issue-43	draft		No rule: a after a verb can also start the next clause.
+tst-000008	Mi bay ta cas awor.	Mi ta bay cas awor.		dev	MOR2010	42	cristiansotogarciaxatech	issue-43	draft		No rule: needs to know which word is the verb.
+tst-000009	E cliente yama a mi.	E cliente a yama mi.		dev	MOR2010	40	cristiansotogarciaxatech	issue-43	draft		No rule: a after a verb can also start the next clause.
+tst-000010	E carta a wordo skirbi door Pedro.	E carta a wordo skirbi door di Pedro.	RULE_MOR_PASSIVE_001	dev	MOR2010	51	cristiansotogarciaxatech	issue-43	draft		
+tst-000011	E carta wordo a skirbi.	E carta a wordo skirbi.	RULE_MOR_PARTICLE_001	dev	MOR2010	51	cristiansotogarciaxatech	issue-43	draft		
+tst-000012	E auto a wordo verf.	E auto a wordo geverf.	RULE_MOR_PART_006	dev	MOR2010	49	cristiansotogarciaxatech	issue-43	draft		
+tst-000013	Esaki ta di e.	Esaki ta di dje.	RULE_MOR_PRON_005	dev	MOR2010	54	cristiansotogarciaxatech	issue-43	draft		
+tst-000014	Mi a no bay.	Mi no a bay.	RULE_SYN_NEG_008	dev	SIN2015	92	cristiansotogarciaxatech	issue-43	draft		
+tst-000015	Mi a ricibi nada.	Mi no a ricibi nada.	RULE_SYN_NEG_005	dev	SIN2015	97	cristiansotogarciaxatech	issue-43	draft		
+tst-000016	Kico ta bo haci?	Kico bo ta haci?	RULE_SYN_Q_008	dev	SIN2015	101	cristiansotogarciaxatech	issue-43	draft		
+tst-000017	E auto ta patras e cas.	E auto ta patras di e cas.	RULE_PRE_DI_COMPOUND_001	dev	PRE2016	1	cristiansotogarciaxatech	issue-43	draft		
+tst-000018	Mi ta satisfecho di e trabou.	Mi ta satisfecho cu e trabou.	RULE_SYN_PREP_FIXED_001	dev	SIN2015	53	cristiansotogarciaxatech	issue-43	draft		
+tst-000019	E ta depende riba bo.	E ta depende di bo.	RULE_SYN_PREP_FIXED_002	dev	SIN2015	53	cristiansotogarciaxatech	issue-43	draft		
+tst-000020	A pesar mi malesa mi ta bin.	A pesar di mi malesa mi ta bin.	RULE_PRE_PESAR_001	dev	AB2018	36	cristiansotogarciaxatech	issue-43	draft		
+tst-000021	E reunion ta di 10 or te cu 12 or.	E reunion ta di 10 or te 12 or.	RULE_PRE_TE_CU_001	dev	MOR2010	82	cristiansotogarciaxatech	issue-43	draft		
+tst-000022	Bo a ricibi e caba?	Bo a ricibie caba?		dev	AB2018	35	cristiansotogarciaxatech	issue-43	draft		No rule: the page joins e to a verb in i only when the i sounds as [j], which a checker cannot hear.
+tst-000023	Manda e awe.	Mand'e awe.		dev	AB2018	33	cristiansotogarciaxatech	issue-43	draft		No rule: the page asks for the apostrophe only when the vowel is dropped, which a checker cannot hear.
+tst-000024	Nos ta topa cinco or.	Nos ta topa cinc'or.		dev	AB2018	33	cristiansotogarciaxatech	issue-43	disputed		Waits for a ruling: AB 2018 lists cinc'or as an obligatory apostrophe form (p. 33), while _meta/invariants.md writes a numeral and or separately (p. 38).
+tst-000025	Mi ta bay djabierne.	Mi ta bay diabierna.	RULE_ORT_056	dev	AB2018	32	cristiansotogarciaxatech	issue-43	draft		
+tst-000026	E buki-nan ta caro.	E bukinan ta caro.	RULE_ORT_055	dev	AB2018	28	cristiansotogarciaxatech	issue-43	draft		
+tst-000027	E muchanannan ta aki.	E muchanan ta aki.	RULE_MOR_NOUN_PLURAL_009	dev	MOR2010	28	cristiansotogarciaxatech	issue-43	draft		
+tst-000028	E dos buki ta aki.	E dos bukinan ta aki.		dev	STI2008	5	cristiansotogarciaxatech	issue-43	disputed		Waits for a ruling: Stilistica uses -nan after e and a numeral, but the ruling so far only allows it.
+tst-000029	Hopi hendenan ta aki.	Hopi hende ta aki.	RULE_MOR_NOUN_PLURAL_008	dev	MOR2010	10	cristiansotogarciaxatech	issue-43	draft		

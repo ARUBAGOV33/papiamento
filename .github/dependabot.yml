@@ -1,0 +1,16 @@
+# The workflows name every action by its exact commit. Once a month Dependabot
+# opens one pull request with the newer versions, if there are any.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+  # Cloudflare's own tool, for the contribution tool (tools/contribute/cloudflare).
+  - package-ecosystem: npm
+    directory: /tools/contribute/cloudflare
+    schedule:
+      interval: monthly

@@ -1,33 +1,42 @@
 name: Contribution security check
 
-# Proves that the contribution tool's public (publishable) key, without
-# signing in, can read and write nothing in the Supabase project: no answers,
-# sentences, ratings, decisions, profiles or email addresses.
-# Uses only the two public repository variables; no secrets.
+# Proves from outside that a visitor who is not signed in can read and save nothing
+# in the contribution tool: no answers, sentences, ratings, decisions, names or
+# email addresses, and that no other website can use it on somebody's behalf.
+# Needs only the repository variable CONTRIBUTE_URL. No secrets.
+# "Contribution site" runs the same check each time it publishes.
 
 on:
   workflow_dispatch:
   schedule:
     - cron: '41 5 * * 1'   # Mondays 05:41 UTC
-  push:
-    branches: [main]
-    paths:
-      - 'tools/contribute/supabase/**'
-      - '.github/workflows/contribute-security.yml'
 
 permissions:
   contents: read
 
 jobs:
-  anonymous-access:
-    runs-on: ubuntu-latest
+  visitor-access:
+    if: vars.CONTRIBUTE_URL != ''   # not set up yet (tools/contribute/cloudflare/README.md)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Check what the public key can reach
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+
+      - name: Check what a visitor can reach
         env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-        run: node tools/contribute/supabase/check_anon_access.mjs
+          CONTRIBUTE_URL: ${{ vars.CONTRIBUTE_URL }}
+        run: |
+          code=0; node tools/contribute/cloudflare/check_access.mjs || code=$?
+          # 2: nothing is open, but not everything answered. On the schedule that is an
+          # outage, which "Contribution database check" reports. By hand it stays red.
+          if [ "$code" = 2 ] && [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            echo "::warning::The tool does not answer, so nothing was proved this week."
+            exit 0
+          fi
+          exit "$code"

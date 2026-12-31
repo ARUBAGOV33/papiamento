@@ -34,7 +34,7 @@ Only files that match a glob in `_meta/schema/registry.json` are checked, plus `
 | | Cell wrapped in `"` quotes | warning |
 | G2 Schema | `required`, `enum`, `pattern` (full match), `unique` within the file; `reviewed_by` set when `status` is `reviewed`; `at_most` pairs (an audit's `errors` never above its `sample_size`) | error |
 | | The schemas themselves: no unknown top-level, field or constraint keys (only `required`, `enum`, `pattern`, `unique` are checked), and every `x-papiamento` key is known and names fields of the table. A typo would otherwise switch a check off. | error |
-| G3 Orthography | In `aruban_text` columns: accented or non-Aruban characters unless the word is in `_meta/allowlists/accented-loans.txt`; word in the wrong letter folder | error |
+| G3 Orthography | In `aruban_text` columns: accented or non-Aruban characters unless the word is in `_meta/allowlists/accented-loans.txt` (in `sentence_text` columns, punctuation around a word is fine); word in the wrong letter folder | error |
 | | Curaçao markers (`-shon`, `k` before a/o/u, `ku`/`kos`/`kon`/`ki`), skipped for rows sourced from `AB2018` | warning |
 | G4 Integrity | `id` unique across all tables; `unique_together` across all files of a table; `word_refs` (`names.word_id` is an id in `lexicon/words/` whose lemma is the row's `name`; likewise `word_id` and `form_word_id` in `lexicon/verb-forms/` for its `lemma` and `form`); `folder_refs` (each `; `-separated id is in the named file in the same folder: a pair's prompt, a name's `related` names) | error |
 | | `lexicon_refs` values that are not a lemma in `lexicon/words/` (skipped while there are no word files); `rule_refs` values (`barbarismos.rule_id`) that are not the id of a grammar file. `RULE_LEX_*` ids are row-level, the row itself is the rule, so they need no grammar file. | warning |
@@ -44,9 +44,9 @@ Only files that match a glob in `_meta/schema/registry.json` are checked, plus `
 
 G5 runs every function in `G5_CHECKS`; add rule tests there.
 
-## contribute/ (prototype)
+## contribute/ (the contribution tool)
 
-The contribution tool's clickable prototype for teachers and linguists (board card P2-09): checking machine translations, translating words and translating sentences, with live checks from `rules/`, `lexicon/barbarismos/` and `lexicon/variants/`. It runs from a local file and sends nothing anywhere. See [contribute/README.md](contribute/README.md) and the design in [contribute/DESIGN.md](contribute/DESIGN.md).
+The website where teachers and linguists help without a GitHub account (board card P2-09), live at <https://arubagov33.github.io/papiamento/>: checking machine translations, translating words and translating sentences, with live checks from `rules/`, `lexicon/barbarismos/` and `lexicon/variants/`. The live site has its own server and database (`contribute/cloudflare/`). Opened from the folder it is a demo that sends nothing anywhere. See [contribute/README.md](contribute/README.md) and the design in [contribute/DESIGN.md](contribute/DESIGN.md).
 
 ## build_pages.py (progress pages)
 
@@ -57,7 +57,7 @@ python3 tools/build_pages.py           # rewrite the pages
 python3 tools/build_pages.py --check   # list pages that are out of date, write nothing
 ```
 
-You don't have to run it: after every merge, the "Refresh progress pages" workflow runs it on `main` and commits the result. In a pull request the check only prints a notice.
+You don't have to run it: after every merge, the "Refresh generated files" workflow runs it on `main` and commits the result. In a pull request the check only prints a notice.
 
 ### Measured quality
 
@@ -82,15 +82,35 @@ python3 tools/build_dist.py --check            # build into a temporary folder a
 
 | File | Content |
 |---|---|
-| `<table>.jsonl` | One JSON object per row for each table in `_meta/schema/registry.json`. Multi-value cells (`alt`, `en`, `nl`, `es`, `translated_by`, `reviewed_by`, `right`, `authors`) become lists. |
+| `<table>.jsonl` | One JSON object per row for each table in `_meta/schema/registry.json`. Multi-value cells (`alt`, `en`, `nl`, `es`, `translated_by`, `reviewed_by`, `right`, `authors`) become lists. `words.jsonl` also gets `word_class` and `word_class_evidence` (`word_classes.py`). |
 | `grammar.jsonl` | One object per grammar file: front matter, the rule text and the example lists. |
 | `rules.jsonl` | The machine rules, with severity, status, source and page from the grammar file. |
 | `rule_pack.json` | Machine rules, barbarismos and Curaçao-to-Aruba pairs in one file, for a writing checker. |
+| `pap-AW-words.txt`, `pap_AW.dic`, `pap_AW.aff`, `papiamento-aruba.oxt` | A plain word list, and a spelling dictionary for Hunspell and LibreOffice (`build_dictionary.py`). |
 | `README.md` | The Hugging Face dataset card, filled in from `release/dataset-card.md`. |
 | `RELEASE_NOTES.md` | Rows per table and status, then the version's section of `CHANGELOG.md`. |
 | `manifest.json` | Counts, and the size and SHA-256 of every other file. |
 
 The same input always gives byte-identical output. See [RELEASING.md](../RELEASING.md) for how a release is published.
+
+## build_dictionary.py (word list and spelling dictionary)
+
+Makes the word list and the Hunspell and LibreOffice dictionaries from the lexicon tables. The plural *-nan* and the pronoun *e* after a verb (*cumpr'e*, *bistie*) are rules, not entries. Curaçao spellings and barbarismos get the Aruban form as the suggestion. Standard library only.
+
+```sh
+python3 tools/build_dictionary.py kas casnan "cumpr'e"    # is each word accepted?
+python3 tools/build_dictionary.py --out some-folder
+```
+
+A spelling dictionary accepts words, not sentences. Barbarismos that are also official words (*en*, *mayo*, *todo*, *eigenlijk*) or that consist of official words (*de la*) are accepted. Only the checker in `contribute/` can advise on those.
+
+## word_classes.py (what a word can be)
+
+Works out from printed evidence whether a word can be a verb, a noun, a pronoun and so on, for the 26% of words that have any. `--review` lists verbs whose translation gives only a noun, for reviewers. Nothing is written to `lexicon/`: the `pos` column holds only what the law prints.
+
+## check_pages.py (is it really on that page?)
+
+Compares every headword and verb form with the text of the PDF page it cites, and every headword of the official list with the table, so a changed word, a wrong page or a lost row cannot be merged unseen. The **Page check** workflow runs it. Needs PyMuPDF.
 
 ## add_prompts.py (a batch of prompts for the parallel sentences)
 
@@ -114,7 +134,7 @@ Output columns: `id`, `lemma`, `pdf_count`, `sentence_count`, `score` (rate per 
 
 ## apply_contributions.py (contribution tool → data files)
 
-Brings the review board's decisions from the contribution tool's database (Supabase, see `tools/contribute/supabase/`) into the data files:
+Brings the review board's decisions from the contribution tool's database (Cloudflare D1, see `tools/contribute/cloudflare/`) into the data files:
 
 - **word decisions** go into the `en`/`nl`/`es`, `translated_by`, `status`, `reviewed_by` and `notes` cells of `lexicon/words/<L>/words.tsv`;
 - **sentence decisions** become new rows in `corpus/parallel/pairs.tsv`, or `eval/parallel/pairs.tsv` for held-out prompts;
@@ -130,7 +150,7 @@ A row becomes `reviewed` only when a board member or maintainer with a GitHub us
 Standard library only.
 
 ```sh
-python3 tools/apply_contributions.py fetch --out snapshot.json          # needs SUPABASE_URL and SUPABASE_SECRET_KEY
+python3 tools/apply_contributions.py fetch --out snapshot.json          # needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN
 python3 tools/apply_contributions.py apply --snapshot snapshot.json --dry-run
 python3 tools/apply_contributions.py apply --snapshot snapshot.json --summary pr-body.md --ids ids.json
 python3 tools/apply_contributions.py mark-exported --ids ids.json --pr-url https://github.com/ARUBAGOV33/papiamento/pull/N

@@ -12,7 +12,11 @@ If you are a developer, skip to [The developer route](#the-developer-route).
 4. **Never paste from copyrighted dictionaries, websites, Glosbe or newspapers.** Write in your own words, or use a source listed in `sources/sources.tsv`. See [Copyright](#copyright).
 5. **What you send is published openly.** Data and documentation are published under [CC BY 4.0](LICENSE-DATA); sentences in `corpus/parallel/` and `eval/parallel/` under [CC0 1.0](LICENSE-DATA); code under [Apache-2.0](LICENSE). By contributing, you confirm you wrote the content yourself or that it comes from an allowed source. You are credited in [`_meta/contributors.tsv`](_meta/contributors.tsv).
 
-## Four ways to help
+## Start here: the contribution tool
+
+At <https://arubagov33.github.io/papiamento/> you can check translations, translate words and write sentences in Aruban Papiamento. You sign in with your email and need no GitHub account. Two people answer each item, and a member of the review board decides.
+
+## Four ways to help on GitHub
 
 Each way has two routes:
 
@@ -54,7 +58,7 @@ Rules describe spelling, word forms, sentence structure, prepositions, word choi
 The writing auditor is coming soon. It will check Aruban Papiamento text against the rules in `rules/`. Test cases tell it what it must catch and what it must leave alone.
 
 - **Form:** [Report an auditor mistake or add a test case](https://github.com/ARUBAGOV33/papiamento/issues/new?template=auditor-mistake.yml). You can use it now, before the auditor is available: give a text with a mistake it should catch, or a correct text it should leave alone.
-- **Browser:** test sets live in `eval/`. Their file format is still being set up. Until it is published in [`eval/README.md`](eval/README.md), please use the form.
+- **Browser:** sentences with a mistake live in [`eval/checker/sentences.tsv`](eval/checker/sentences.tsv). [`eval/README.md`](eval/README.md) explains the columns.
 
 A test case counts only after a review-board member has checked the expected answer. Do not put names, addresses or other personal details in test texts. Test texts are published.
 

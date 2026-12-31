@@ -18,7 +18,7 @@ Every item gets two independent answers. A review-board member confirms them whe
 |---|---|
 | (a) Licence for contributed sentences | **CC0 1.0** for sentences and prompts. Word translations stay **CC BY 4.0** like the rest of the data. Contributors are still credited by name. |
 | (b) Where prompts come from | **Written for the project** (CC0), in themed batches that follow Common Voice's sentence rules. Tatoeba's **CC0 export** maybe later, and only with the maintainer's approval of the download. No FLORES. |
-| (c) Hosting | **Static site on GitHub Pages + Supabase**, in a project **separate from Skirbi**. It opens pull requests through a small **GitHub App** so the gauntlet runs on them. Setup checklist: §11. |
+| (c) Hosting | A website with its own small server and database on **Cloudflare**, since 30 December 2026. Before that: GitHub Pages and a Supabase project separate from Skirbi. It opens pull requests through a small **GitHub App** so the gauntlet runs on them. Setup: §11. |
 | (d) Data model | Tables `corpus/parallel/prompts.tsv` and `pairs.tsv`, the same pair in `eval/parallel/` for a **15 % held-out split by prompt**, and `_meta/contributors.tsv` with no emails. Both convention changes accepted. Schemas in `_meta/schema/` ([#20](https://github.com/ARUBAGOV33/papiamento/pull/20)). |
 | (e) Frequency order for "Translate words" | **Reproducible:** `tools/word_frequency.py` counts the repo's own shareable PDFs, blended with words from contributed sentences as they arrive. Ranks from the private corpus are **never published**. |
 | Look and feel | Phone-first, one item per screen with a feedback sheet (Duolingo's pattern, calm styling), every screen grounded in a Mobbin reference. §8 lists them, with the states for loading, success and errors. |
@@ -93,8 +93,8 @@ contributor B ─┘                          differ ─► board member decides
 
 ### Rules the tool enforces
 
-- An item stops collecting answers after two.
-- A board member can't decide on an item they answered, wrote or rated.
+- An item stops collecting answers after two that say something. "I don't know this word" and three times "Not sure" don't count. After five answers of any kind, the word goes to the board anyway.
+- A board member can't decide on an item they answered, wrote or rated. If every board member took part in it, a maintainer who did not may decide it.
 - The board can also choose **Mark as disputed**. The row then goes to the pull request as `disputed`, with the decision id in `notes`, following GOVERNANCE.md "Disputes".
 
 ### How a decision becomes repo data
@@ -121,7 +121,7 @@ At first sign-in a contributor gives:
 
 Credit then appears in four places:
 
-- the handle in the data rows;
+- the handle in the data rows: a number such as `contributor-12`, never made from the person's name. The name appears only in the places below, and only if the person wants credit;
 - `_meta/contributors.tsv`;
 - the release notes;
 - the Zenodo record's contributors.
@@ -174,11 +174,17 @@ The prototype implements everything in this section, on one device. "Switch pers
 | **Sign-in for teachers** | Email code or magic link, no password ([docs](https://supabase.com/docs/guides/auth/auth-email-passwordless)). The built-in mailer only reaches project members, so **custom SMTP** is needed ([docs](https://supabase.com/docs/guides/auth/auth-smtp)). | Needs its own login (email codes) or none (spam) | None (weak identity, so "two different people" can't be enforced) or a Google account | A Weblate account |
 | **Decisions → pull request** | A weekly GitHub Action reads board decisions, writes TSV rows (`tools/apply_contributions.py`, to be written), runs `build_pages.py` and the gauntlet, and opens a pull request. | The app opens the pull request directly | An Action reads the sheet with a service-account key and opens the pull request | Weblate's GitHub app pushes a branch and opens pull requests ([docs](https://docs.weblate.org/en/latest/admin/code-hosting.html)). Our 14-column `words.tsv` isn't a Weblate format, so a converter is needed both ways. |
 | **Fits the three modes?** | All three: crops, blind double answers, several translations per prompt, live checks, board queue | Yes, but blindness and privacy are hard | Mode 2 only. A form can't run the 49 rules and the lexicon checks, or keep answers blind. | Modes 1–2 fit well: suggestion voting with 2 votes, an Approved state, screenshots per string, machine translation can be switched off ([workflows](https://docs.weblate.org/en/latest/workflows.html)). Mode 3 does not fit: one translation per string, no repo checks (custom checks need self-hosting). |
-| **What the ARUBAGOV33 admin sets up** | 1. A Supabase project, owned by the project's email, separate from Skirbi. Note that the 2 free projects are counted across every organisation you administer. 2. Run [`supabase/001_contribute.sql`](supabase/001_contribute.sql). 3. Email sign-in with SMTP (an email-sending account). 4. GitHub Pages. 5. Repository secrets for the sync job. 6. A small GitHub App installed on the repo to open pull requests. | Create and install a GitHub App; host the function and its private key (another account); a private store repo | A Google account and Cloud project, a service account, the sheet shared with it, and a key as a repo secret | A Weblate account, the Libre-plan application, Weblate's GitHub app installed, components configured, crops uploaded |
+| **What the ARUBAGOV33 admin sets up** | 1. A Supabase project, owned by the project's email, separate from Skirbi. Note that the 2 free projects are counted across every organisation you administer. 2. Run the database's migration. 3. Email sign-in with SMTP (an email-sending account). 4. GitHub Pages. 5. Repository secrets for the sync job. 6. A small GitHub App installed on the repo to open pull requests. | Create and install a GitHub App; host the function and its private key (another account); a private store repo | A Google account and Cloud project, a service account, the sheet shared with it, and a key as a repo secret | A Weblate account, the Libre-plan application, Weblate's GitHub app installed, components configured, crops uploaded |
 
 **Recommendation: A, Supabase plus a static site on GitHub Pages.**
 
 **Decided on 2026-10-18: option A**, with a Supabase project separate from Skirbi. The maintainer sets up the accounts himself; the checklist is in §11.
+
+**Changed on 2026-12-30: the site, the server and the database move to Cloudflare**, decided by the maintainer. The free Supabase project was paused twice, in November 2026, and a paused project locks every teacher out until somebody restores it by hand. The table and the reasons below are kept as they were in October.
+
+- The Cloudflare tool does the same as option A: all three modes, blind answers, private email addresses. Its free plan fits the pilot ([`cloudflare/README.md`](cloudflare/README.md), "What it costs").
+- What Supabase did for us is now our own code: signing in, and the access rules. The rules were moved one by one, and each is tried from outside (`cloudflare/tests/api.mjs`).
+- The website lives next to its server, so the sign-in is a cookie that no script can read. The old address sends people on.
 
 - It is the only option that does all three modes, keeps answers blind and keeps emails private.
 - You already run Supabase for Skirbi. Use a separate project so dataset contributors and Skirbi users never share a database.
@@ -223,14 +229,14 @@ It also checks that a pair's prompt is in the same folder (`folder_refs`), so a 
 1. Contributed sentences have no printed source page. The parallel tables have no `source`/`page` columns; `translated_by` (or `author`) plus a `batch` column is their provenance.
 2. `reviewed_by` stays GitHub usernames, as GOVERNANCE.md requires. Board members need GitHub accounts; contributors don't.
 
-The tool's own working database is [`supabase/001_contribute.sql`](supabase/001_contribute.sql). Its row-level security policies are what enforce:
+The tool's own working database is [`cloudflare/migrations/`](cloudflare/migrations/). The rules in [`cloudflare/src/tool.mjs`](cloudflare/src/tool.mjs) are what enforce:
 
 - blind answers;
 - no self-rating;
 - no deciding on your own item;
 - maintainers doing the board's work only while the board has fewer than two members.
 
-[`supabase/README.md`](supabase/README.md) lists every guarantee and how to test them.
+[`cloudflare/README.md`](cloudflare/README.md) lists every guarantee and how to test them.
 
 ### (e) Where frequency ranks come from
 
@@ -273,8 +279,8 @@ The prototype's "Translate words" order uses the same PDFs.
   - A contributor can ask to be un-named. Contributions already released under CC0 or CC BY can't be recalled, and the consent text says so.
   - Check with the Ministry which data-protection rules apply to a government-related project.
 - **Abuse:**
-  - email sign-in plus per-account limits;
-  - maintainers can disable an account;
+  - email sign-in plus limits per account per day: 400 answers, 400 ratings, 200 sentences;
+  - maintainers can switch an account off (`cloudflare/README.md`, "Looking after people");
   - nothing is published without a board decision and a reviewed pull request.
 - **Copyright:**
   - Prompts are ours (CC0) or CC0 from Tatoeba.
@@ -403,7 +409,7 @@ The live tool adds:
 - an error screen with Try again when it can't;
 - "Someone else was first" when another person gave the second answer, or the board decided, during an answer;
 - "Please sign in again" when a sign-in has expired;
-- "Not allowed" when the database refuses a write.
+- "Not allowed" when the server refuses to save.
 
 ## 9. What the prototype does and doesn't do
 
@@ -438,61 +444,20 @@ The live tool adds:
 3. **Tool v1 (option A).**
    - The maintainer set up the accounts on 2026-10-19 (§11).
    - Three pull requests, which merge in any order:
-     - the database: [`supabase/`](supabase/), with its access rules, their tests and the sign-in email;
-     - the live site: supabase-js in `app.js`, `build_site.py`, and the Pages deploy;
+     - the database, with its access rules, their tests and the sign-in email;
+     - the live site: the live mode of `app.js`, `build_site.py`, and the deploy;
      - the sync job: `tools/apply_contributions.py` and its weekly workflow, which opens one pull request through the GitHub App.
    - Then a pilot with 3–5 teachers and the first board members.
 4. **Common Voice (P2-04).** Export reviewed, CC0, non-held-out sentences that meet its rules.
 
-## 11. Setup checklist for the ARUBAGOV33 account (option A)
+## 11. Setup
 
-The maintainer does these steps himself: Claude never creates accounts and never sees passwords, keys or other secrets. Menu paths come from each provider's documentation as read on 2026-10-18. Labels marked **(check)** could not be confirmed there and may be worded slightly differently on screen.
+The maintainer does the setup himself: Claude never creates accounts and never sees passwords, keys or other secrets.
 
-Do them in this order. Each step names what to write down. Where a step says "public", the value goes into the website. Where it says "secret", the value goes only into a GitHub secret (D2), never into a file, a chat or an email.
+- **The tool on Cloudflare**, step by step: [`cloudflare/README.md`](cloudflare/README.md), "Set it up (once)".
+- **The GitHub App** below was made on 2026-10-19 and stays as it is.
 
-### A. Supabase project, separate from Skirbi
-
-1. Go to <https://supabase.com/dashboard> and sign in with the **project's own email address**, not the account Skirbi uses. Supabase counts its two free projects across every organisation an account administers, so a separate account keeps Skirbi's free slot safe and the two databases apart.
-2. Create an organisation for the project, then a **New project** **(check: the organisation picker at the top left)**:
-   - **Name:** `papiamento-contribute`.
-   - **Database password:** generated, and kept in a password manager.
-   - **Region:** East US (North Virginia), the general region closest to Aruba.
-   - **Plan:** Free.
-3. **Authentication → Sign In / Providers → Email:**
-   - Leave Email enabled. Email one-time codes are on by default.
-   - Set **Email OTP expiration** to 3600 seconds.
-   - Leave "Allow new users to sign up" on, because teachers sign up with their first code.
-4. **Authentication → Email Templates → "Magic link or OTP":** paste the text in [`supabase/email-template.html`](supabase/email-template.html), which shows the 6-digit code with `{{ .Token }}` ([`supabase/README.md`](supabase/README.md), step 2).
-5. **Authentication → URL Configuration:** Site URL = `https://arubagov33.github.io/papiamento/`, and add the same address under Redirect URLs.
-6. **Settings → API Keys** (or the project's **Connect** dialog), write down:
-   - the **Project URL** (public);
-   - the **publishable key**, `sb_publishable_…` (public);
-   - the **secret key**, `sb_secret_…` (**secret**).
-7. **SQL Editor** (left sidebar) → New query → paste [`supabase/001_contribute.sql`](supabase/001_contribute.sql) → Run. The steps after it (the email template, making yourself a maintainer, the access-rule test) are in [`supabase/README.md`](supabase/README.md).
-
-### B. Email sending account (Brevo, free)
-
-Supabase's built-in mailer only reaches the project's own team, so teachers' codes need an SMTP account.
-
-1. Create a Brevo account at <https://www.brevo.com> with the project's email address.
-2. **Settings → Senders, Domains, IPs → Senders → Add a sender:**
-   - **From name:** `Papiamento contributions`;
-   - **From email:** the project address.
-   - Confirm it with the 6-digit code Brevo sends there.
-   - Without a domain of our own, Brevo may send from an `@brevosend.com` address and address-book domains such as gmail.com can't be authenticated. If the project gets a domain later, authenticate it under **Domains** on the same page.
-3. **Settings → SMTP & API → SMTP tab**, write down:
-   - the server: `smtp-relay.brevo.com`, port `587`;
-   - the **login**;
-   - a new **SMTP key** (**secret**; an SMTP key, not an API key) **(check: button label)**.
-   - The free plan sends about 300 emails a day **(check: on Brevo's pricing page)**.
-4. Back in Supabase: **Authentication → SMTP Settings** → enable custom SMTP:
-   - host, port, username (the login) and password (the SMTP key) from step 3;
-   - sender email and sender name from step 2.
-5. Supabase: **Authentication → Rate Limits**. Emails per hour start at 30 with custom SMTP. Raise it to about 100 before a workshop where many teachers sign up at once.
-
-(Resend is the alternative, with 100 emails a day free, but it needs our own domain.)
-
-### C. GitHub App that opens the sync pull requests
+### The GitHub App that opens the sync pull requests
 
 A pull request opened with Actions' own token does not trigger the gauntlet. One opened by a GitHub App does.
 
@@ -508,22 +473,5 @@ A pull request opened with Actions' own token does not trigger the gauntlet. One
 4. **Where can this GitHub App be installed?** Only on this account → **Create GitHub App**.
 5. On the app's page, write down the **Client ID** (public). Under **Private keys**, generate a private key; it downloads a `.pem` file (**secret**).
 6. **Install App** → **Install** next to ARUBAGOV33 → **Only select repositories** → `ARUBAGOV33/papiamento` → **Install**.
-
-### D. Repository settings (ARUBAGOV33/papiamento)
-
-1. **Settings → Pages → Build and deployment → Source: GitHub Actions.**
-2. **Settings → Secrets and variables → Actions:**
-   - **Variables** tab → New repository variable, three times **(check: tab name)**:
-     - `SYNC_APP_CLIENT_ID` = the app's Client ID (C5);
-     - `SUPABASE_URL` = the Project URL (A6);
-     - `SUPABASE_PUBLISHABLE_KEY` = the publishable key (A6).
-   - **Secrets** tab → **New repository secret**, twice:
-     - `SYNC_APP_PRIVATE_KEY` = the whole contents of the `.pem` file (C5);
-     - `SUPABASE_SECRET_KEY` = the secret key (A6).
-   - Then delete the downloaded `.pem` file.
-3. **Settings → Actions → General → Workflow permissions:** leave "Allow GitHub Actions to create and approve pull requests" **off**. The GitHub App opens the pull requests, and nothing should approve them automatically.
-4. Branch protection stays as it is. Every sync pull request waits for a maintainer's or board member's review, and the person named in `reviewed_by` approves it.
-
-### E. When it's done
-
-Tell Claude which **names** you created: the variables and secrets in D2, plus the app name. Never send the values. The tool v1 workflow reads them by those names.
+7. In the repository's **Settings → Secrets and variables → Actions**: the variable `SYNC_APP_CLIENT_ID` is the Client ID, and the secret `SYNC_APP_PRIVATE_KEY` is the whole contents of the `.pem` file. Then delete the downloaded file.
+8. **Settings → Actions → General → Workflow permissions:** leave "Allow GitHub Actions to create and approve pull requests" **off**. The GitHub App opens the pull requests, and nothing should approve them automatically.

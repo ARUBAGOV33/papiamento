@@ -1,9 +1,10 @@
-name: Refresh progress pages
+name: Refresh generated files
 
 # After every change to main, rebuild the generated progress pages: the chart
 # and table in README.md, .github/assets/progress-*.svg and the per-letter
-# pages in lexicon/words/. If anything changed, commit it to main.
-# Only files written by tools/build_pages.py are ever committed.
+# pages in lexicon/words/. Also the contribution demo's copy of the rules
+# (tools/contribute/data/checks.js) and interface text (strings.js).
+# If anything changed, commit it to main; nothing else is ever committed.
 
 on:
   push:
@@ -19,37 +20,42 @@ on:
       - '_meta/schema/registry.json'
       - 'README.md'
       - 'tools/build_pages.py'
+      - '_meta/allowlists/**'
+      - 'tools/contribute/ui-strings.tsv'
+      - 'tools/contribute/build_sample.py'
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: refresh-progress-pages
+  group: refresh-generated-files
   cancel-in-progress: false
 
 jobs:
   refresh:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-python@v7.0.0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
 
       - name: Rebuild pages
-        run: python3 tools/build_pages.py
+        run: |
+          python3 tools/build_pages.py
+          python3 tools/contribute/build_sample.py --checks
 
       - name: Commit if anything changed
         run: |
           # Stage first: git diff alone does not see a page that was missing and is now rebuilt.
-          git add README.md .github/assets/progress-light.svg .github/assets/progress-dark.svg lexicon/words
+          git add README.md .github/assets/progress-light.svg .github/assets/progress-dark.svg lexicon/words tools/contribute/data/checks.js tools/contribute/data/strings.js
           if git diff --cached --quiet; then
-            echo "Progress pages are up to date."
+            echo "The generated files are up to date."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -s -m "Refresh progress pages"
+          git commit -s -m "Refresh generated files"
           git push

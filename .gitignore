@@ -8,7 +8,9 @@ __pycache__/
 
 # Build output (release files and the contribution site are generated, never committed)
 dist/
-_site/
+_site*/
 
 # Validator report written by tools/validate.py
 gauntlet.json
+node_modules/
+.wrangler/
