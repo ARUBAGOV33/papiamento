@@ -99,7 +99,7 @@ Milestones: **P0 Foundation** ✅ done · **P1 Clean data** 🟡 in progress · 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/progress-dark.svg">
-  <img alt="Progress: 16,218 words; 18% with English, 18% with Dutch, 18% with Spanish; 0% reviewed by the board; 49 of 80 flaggable grammar rules have a machine check. Measured error rate in the latest audit: Words 0% (0 of 200); Word translations 3.3% (2 of 60); Numbers 0% (0 of 30); Curaçao → Aruba pairs 0% (0 of 40); Loanwords 0% (0 of 40); Grammar rules 0% (0 of 20)." src=".github/assets/progress-light.svg" width="100%">
+  <img alt="Progress: 16,218 words; 18% with English, 18% with Dutch, 18% with Spanish; 0% reviewed by the board; 68 of 99 flaggable grammar rules have a machine check. Measured error rate in the latest audit: Words 0% (0 of 200); Word translations 3.3% (2 of 60); Numbers 0% (0 of 30); Curaçao → Aruba pairs 0% (0 of 40); Loanwords 0% (0 of 40); Grammar rules 0% (0 of 20)." src=".github/assets/progress-light.svg" width="100%">
 </picture>
 
 | Table | Rows | Reviewed by the board | Measured error rate |
@@ -115,8 +115,8 @@ Milestones: **P0 Foundation** ✅ done · **P1 Clean data** 🟡 in progress · 
 | Verb forms (gerunds and participles) | 1,921 | 0 | not audited yet |
 | [Sentence prompts](corpus/parallel/) (English and Spanish; 45 held out for tests) | 300 | 0 | not audited yet |
 | Aruban Papiamento sentence translations | 0 | 0 | not audited yet |
-| [Grammar rules](grammar/) | 192 | 0 | 0% (0 of 20)<br><sub>95% CI 0–16.1%, checked by machine on 2026-10-17</sub> |
-| [Machine checker rules](rules/) | 49 | | not audited yet |
+| [Grammar rules](grammar/) | 211 | 0 | 0% (0 of 20)<br><sub>95% CI 0–16.1%, checked by machine on 2026-10-17</sub> |
+| [Machine checker rules](rules/) | 68 | | not audited yet |
 
 Measured error rate: the share of wrong rows in a sample of the table, checked against the source PDFs, with its 95% Wilson interval (CI). [`_meta/audits.tsv`](_meta/audits.tsv) logs the audits and how each sample was drawn. For the audits of October 2026 that was not fully recorded, so read their intervals as a rough guide. "Checked by machine" means software or an AI model did the checking, not yet a person.
 <!-- REPO-PROGRESS:END -->
