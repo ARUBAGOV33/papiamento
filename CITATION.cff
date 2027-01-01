@@ -9,7 +9,7 @@ message: >-
 type: dataset
 title: "Papiamento: open data for Aruban Papiamento"
 version: "0.3.0"
-date-released: "2026-12-31"
+date-released: "2027-01-01"
 abstract: >-
   An open, citable reference dataset for Aruban Papiamento (pap-AW), written in
   the etymological orthography of the AB 2018 no. 68 law. It contains the

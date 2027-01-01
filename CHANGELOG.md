@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-12-31
+## [0.3.0] - 2027-01-01
 
 68 machine rules instead of 49, a spelling dictionary, and word classes for 4,300 words. No id changed and no row or column was removed. Apart from the errata, no row has been reviewed yet. The contribution tool described below has been offline since late November 2026; it opens again once it runs on Cloudflare.
 
