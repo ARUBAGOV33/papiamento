@@ -192,4 +192,4 @@ Supported by Vadria Innovation Labs. With thanks to the Departamento di Enseñan
 
 ## Contributing
 
-Teachers, linguists and other speakers can help in the [contribution tool](https://arubagov33.github.io/papiamento/) without a GitHub account, or report a wrong word or propose a rule through simple forms on GitHub. See the repository's [contributing guide](https://github.com/ARUBAGOV33/papiamento/blob/main/CONTRIBUTING.md).
+Teachers, linguists and other speakers can help in the [contribution tool](https://arubagov33.github.io/papiamento/) without a GitHub account, or report a wrong word or propose a rule through simple forms on GitHub. If the tool says it is not working, use the forms. See the repository's [contributing guide](https://github.com/ARUBAGOV33/papiamento/blob/main/CONTRIBUTING.md).

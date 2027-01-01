@@ -25,3 +25,4 @@ Morfologia, §7.2.1 Pronomber personal, Nota 1, p. 54: "E di tres persona singul
 
 - Severity is warning, not error, because an emphatic e before a is correct and a checker cannot hear emphasis. AB 2018, §11.1 point c (annex p. 35) likewise ties el to hearing an [l].
 - The page prints no incorrect form. The other direction is RULE_MOR_PRON_003.
+- The maintainer decided on 2026-12-31 to keep this warning.
