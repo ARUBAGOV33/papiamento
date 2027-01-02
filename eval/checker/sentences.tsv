@@ -5,9 +5,9 @@ tst-000003	E a bisa mi.	El a bisa mi.	RULE_MOR_PRON_004	dev	MOR2010	54	cristians
 tst-000004	E ta logico cu e no a bin.	Ta logico cu e no a bin.	RULE_SYN_IMPERS_001	dev	SIN2015	10	cristiansotogarciaxatech	issue-43	draft		
 tst-000005	Cu e no a logra su meta, e ta logico.	Cu e no a logra su meta, ta logico.		dev	SIN2015	10	cristiansotogarciaxatech	issue-43	draft		No rule: at the end of a sentence e often refers to something.
 tst-000006	Mi ta ta na cas.	Mi ta na cas.	RULE_GRA_MODAL_TA_001	dev	MOR2010	39	cristiansotogarciaxatech	issue-43	draft		
-tst-000007	Pedro traha a na hotel ayera.	Pedro a traha na hotel ayera.		dev	MOR2010	40	cristiansotogarciaxatech	issue-43	draft		No rule: a after a verb can also start the next clause.
-tst-000008	Mi bay ta cas awor.	Mi ta bay cas awor.		dev	MOR2010	42	cristiansotogarciaxatech	issue-43	draft		No rule: needs to know which word is the verb.
-tst-000009	E cliente yama a mi.	E cliente a yama mi.		dev	MOR2010	40	cristiansotogarciaxatech	issue-43	draft		No rule: a after a verb can also start the next clause.
+tst-000007	Pedro traha a na hotel ayera.	Pedro a traha na hotel ayera.	RULE_MOR_PARTICLE_002	dev	MOR2010	40	cristiansotogarciaxatech	issue-43	draft		
+tst-000008	Mi bay ta cas awor.	Mi ta bay cas awor.	RULE_MOR_PARTICLE_003	dev	MOR2010	42	cristiansotogarciaxatech	issue-43	draft		
+tst-000009	E cliente yama a mi.	E cliente a yama mi.	RULE_MOR_PARTICLE_002	dev	MOR2010	40	cristiansotogarciaxatech	issue-43	draft		
 tst-000010	E carta a wordo skirbi door Pedro.	E carta a wordo skirbi door di Pedro.	RULE_MOR_PASSIVE_001	dev	MOR2010	51	cristiansotogarciaxatech	issue-43	draft		
 tst-000011	E carta wordo a skirbi.	E carta a wordo skirbi.	RULE_MOR_PARTICLE_001	dev	MOR2010	51	cristiansotogarciaxatech	issue-43	draft		
 tst-000012	E auto a wordo verf.	E auto a wordo geverf.	RULE_MOR_PART_006	dev	MOR2010	49	cristiansotogarciaxatech	issue-43	draft		
