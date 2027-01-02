@@ -1,11 +1,11 @@
 id	lemma	alt	pos	tag	en	nl	es	translated_by	status	reviewed_by	source	page	notes
-pap-000001	a base di								draft		AB2018	1	
-pap-000002	a causa di								draft		AB2018	1	
+pap-000001	a base di				based on; on the basis of	op basis van	a base de; con base en	cristiansotogarciaxatech	draft		AB2018	1	Machine draft, confirmed by the contributor.
+pap-000002	a causa di				because of; due to	wegens; vanwege	a causa de; debido a	cristiansotogarciaxatech	draft		AB2018	1	Machine draft, confirmed by the contributor.
 pap-000003	a costo di								draft		AB2018	1	
 pap-000004	a la parrilla								draft		AB2018	1	
 pap-000005	a lo largo								draft		AB2018	1	
-pap-000006	a pesar cu								draft		AB2018	1	
-pap-000007	a pesar di								draft		AB2018	1	
+pap-000006	a pesar cu				although; even though	hoewel; ook al	aunque; a pesar de que	cristiansotogarciaxatech	draft		AB2018	1	Machine draft, confirmed by the contributor.
+pap-000007	a pesar di				despite; in spite of	ondanks	a pesar de	cristiansotogarciaxatech	draft		AB2018	1	Machine draft, confirmed by the contributor.
 pap-000008	a traves di								draft		AB2018	1	
 pap-000009	aambei								draft		AB2018	1	
 pap-000010	aangifte								draft		AB2018	1	
@@ -42,7 +42,7 @@ pap-000040	aboli				to abolish	afschaffen	abolir	machine	draft		AB2018	1
 pap-000041	abolicion								draft		AB2018	1	
 pap-000042	aboliendo								draft		AB2018	1	
 pap-000043	abominabel								draft		AB2018	1	
-pap-000044	abona								draft		AB2018	1	
+pap-000044	abona				to subscribe	zich abonneren	abonarse; suscribirse	cristiansotogarciaxatech	draft		AB2018	1	Machine draft, confirmed by the contributor.
 pap-000045	abonado								draft		AB2018	1	
 pap-000046	abonando								draft		AB2018	1	
 pap-000047	abono								draft		AB2018	1	
@@ -110,7 +110,7 @@ pap-000108	accentuando								draft		AB2018	1
 pap-000109	accesibel				accessible	toegankelijk	accesible	machine	draft		AB2018	1	
 pap-000110	accesibilidad								draft		AB2018	1	
 pap-000111	acceso				access	toegang	acceso	machine	draft		AB2018	1	
-pap-000112	accident	accidente							draft		AB2018	1	
+pap-000112	accident	accidente			accident	ongeluk; ongeval	accidente	cristiansotogarciaxatech	draft		AB2018	1	Machine draft, confirmed by the contributor.
 pap-000113	accidenta								draft		AB2018	1	
 pap-000114	accidental								draft		AB2018	1	
 pap-000115	accidentalmente								draft		AB2018	1	
@@ -187,7 +187,7 @@ pap-000185	actoactoprimo								draft		AB2018	1
 pap-000186	actoprima								draft		AB2018	1	
 pap-000187	actoprimo								draft		AB2018	1	
 pap-000188	actor				actor	acteur	actor	machine	draft		AB2018	1	
-pap-000189	actriz								draft		AB2018	1	
+pap-000189	actriz				actress	actrice	actriz	cristiansotogarciaxatech	draft		AB2018	1	Machine draft, confirmed by the contributor.
 pap-000190	actua				to act	handelen; optreden	actuar	machine	draft		AB2018	1	
 pap-000191	actuacion								draft		AB2018	1	
 pap-000192	actual				current; present	huidig; actueel	actual	machine	draft		AB2018	1	
@@ -311,7 +311,7 @@ pap-000309	aerobic								draft		AB2018	2
 pap-000310	aerodinamica								draft		AB2018	2	
 pap-000311	aerodinamico								draft		AB2018	2	
 pap-000312	aerolinea	linea aereo							draft		AB2018	2	
-pap-000313	aeronauta								draft		AB2018	2	
+pap-000313	aeronauta				aeronaut	luchtvaarder	aeronauta	cristiansotogarciaxatech	draft		AB2018	2	Machine draft, confirmed by the contributor.
 pap-000314	aeronautica								draft		AB2018	2	
 pap-000315	aeronautico								draft		AB2018	2	
 pap-000316	aeronave								draft		AB2018	2	
@@ -394,7 +394,7 @@ pap-000392	agresivo				aggressive	agressief	agresivo	machine	draft		AB2018	2
 pap-000393	agresor								draft		AB2018	2	
 pap-000394	agricola								draft		AB2018	2	
 pap-000395	agricultor								draft		AB2018	2	
-pap-000396	agricultura								draft		AB2018	2	
+pap-000396	agricultura				agriculture	landbouw	agricultura	cristiansotogarciaxatech	draft		AB2018	2	Machine draft, confirmed by the contributor.
 pap-000397	agronomia								draft		AB2018	2	
 pap-000398	agronomista								draft		AB2018	2	
 pap-000399	agrupa				to group	groeperen	agrupar	machine	draft		AB2018	2	
@@ -423,7 +423,7 @@ pap-000421	aislamento								draft		AB2018	2
 pap-000422	aislando								draft		AB2018	2	
 pap-000423	aki				here; this (after a noun)	hier; deze, dit (na een zelfstandig naamwoord)	aquí; este (tras un sustantivo)	machine	draft		AB2018	2	
 pap-000424	akibanda								draft		AB2018	2	
-pap-000425	akibao	akibou							draft		AB2018	2	printed as akibao/akibou
+pap-000425	akibao	akibou			down here; below	hier beneden; hieronder	aquí abajo	cristiansotogarciaxatech	draft		AB2018	2	printed as akibao/akibou. Machine draft, confirmed by the contributor.
 pap-000426	akibou	akibao			down here; below	hier beneden; hieronder	aquí abajo	machine	draft		AB2018	2	printed as akibou/akibao
 pap-000427	akicerca								draft		AB2018	2	
 pap-000428	akiden				in here	hierbinnen	aquí dentro	machine	draft		AB2018	2	
@@ -433,7 +433,7 @@ pap-000431	akitras								draft		AB2018	2
 pap-000432	alaba								draft		AB2018	2	
 pap-000433	alabando								draft		AB2018	2	
 pap-000434	alabansa	alabanza			praise	lof; lofprijzing	alabanza	machine	draft		AB2018	2	printed as alabansa/alabanza
-pap-000435	alabanza	alabansa							draft		AB2018	2	printed as alabanza/alabansa
+pap-000435	alabanza	alabansa			praise	lof; lofprijzing	alabanza	cristiansotogarciaxatech	draft		AB2018	2	printed as alabanza/alabansa. Machine draft, confirmed by the contributor.
 pap-000436	alabaster								draft		AB2018	2	
 pap-000437	alabes				at the same time; simultaneously	tegelijk; tegelijkertijd	a la vez; al mismo tiempo	machine	draft		AB2018	2	
 pap-000438	alablanca								draft		AB2018	2	
@@ -482,7 +482,7 @@ pap-000480	alerta								draft		AB2018	3
 pap-000481	alertando								draft		AB2018	3	
 pap-000482	aletria								draft		AB2018	3	
 pap-000483	aleu				far; far away	ver; ver weg	lejos	machine	draft		AB2018	3	
-pap-000484	alfabet								draft		AB2018	3	
+pap-000484	alfabet				alphabet	alfabet	alfabeto	cristiansotogarciaxatech	draft		AB2018	3	Machine draft, confirmed by the contributor.
 pap-000485	alfabeticamente								draft		AB2018	3	
 pap-000486	alfabetico				alphabetical	alfabetisch	alfabético	machine	draft		AB2018	3	
 pap-000487	alfabetisa								draft		AB2018	3	
@@ -593,7 +593,7 @@ pap-000591	Ambon								draft		AB2018	3
 pap-000592	Ambones								draft		AB2018	3	
 pap-000593	ambos				both	beide	ambos	machine	draft		AB2018	3	
 pap-000594	ambtenaar				civil servant; official	ambtenaar	funcionario; funcionario público	machine	draft		AB2018	3	
-pap-000595	ambulance								draft		AB2018	3	
+pap-000595	ambulance				ambulance	ambulance; ziekenwagen	ambulancia	cristiansotogarciaxatech	draft		AB2018	3	Machine draft, confirmed by the contributor.
 pap-000596	ambulante								draft		AB2018	3	
 pap-000597	ambulatorio								draft		AB2018	3	
 pap-000598	amen				amen	amen	amén	machine	draft		AB2018	3	Machine translation marked uncertain; please check first.
@@ -884,7 +884,7 @@ pap-000882	apologia								draft		AB2018	4
 pap-000883	aporta								draft		AB2018	4	
 pap-000884	aportacion								draft		AB2018	4	
 pap-000885	aportando								draft		AB2018	4	
-pap-000886	aposicion								draft		AB2018	4	
+pap-000886	aposicion				apposition	bijstelling; appositie	aposición	cristiansotogarciaxatech	draft		AB2018	4	Machine draft, confirmed by the contributor.
 pap-000887	apostel								draft		AB2018	4	
 pap-000888	apostolado								draft		AB2018	4	
 pap-000889	apostolico								draft		AB2018	4	
@@ -960,8 +960,8 @@ pap-000958	argumentando								draft		AB2018	5
 pap-000959	argumento				argument	argument	argumento	machine	draft		AB2018	5	
 pap-000960	aria			mus.					draft		AB2018	5	
 pap-000961	ariba				up; above; upstairs	boven; omhoog	arriba	machine	draft		AB2018	5	
-pap-000962	aribabao	aribabou							draft		AB2018	5	printed as aribabao/aribabou
-pap-000963	aribabou	aribabao							draft		AB2018	5	printed as aribabou/aribabao
+pap-000962	aribabao	aribabou			upside down	ondersteboven	al revés; boca abajo	cristiansotogarciaxatech	draft		AB2018	5	printed as aribabao/aribabou. Machine draft, confirmed by the contributor.
+pap-000963	aribabou	aribabao			upside down	ondersteboven	al revés; boca abajo	cristiansotogarciaxatech	draft		AB2018	5	printed as aribabou/aribabao. Machine draft, confirmed by the contributor.
 pap-000964	aribariba								draft		AB2018	5	
 pap-000965	Aries								draft		AB2018	5	
 pap-000966	aristocracia								draft		AB2018	5	
@@ -1082,8 +1082,8 @@ pap-001080	assistent								draft		AB2018	5
 pap-001081	astrologia								draft		AB2018	5	
 pap-001082	astrologico								draft		AB2018	5	
 pap-001083	astrologo								draft		AB2018	5	
-pap-001084	astronaut	astronauta							draft		AB2018	5	
-pap-001085	astronauta	astronaut							draft		AB2018	5	
+pap-001084	astronaut	astronauta			astronaut	astronaut	astronauta	cristiansotogarciaxatech	draft		AB2018	5	Machine draft, confirmed by the contributor.
+pap-001085	astronauta	astronaut			astronaut	astronaut	astronauta	cristiansotogarciaxatech	draft		AB2018	5	Machine draft, confirmed by the contributor.
 pap-001086	astronautica								draft		AB2018	5	
 pap-001087	astronave								draft		AB2018	5	
 pap-001088	astronomia								draft		AB2018	5	
@@ -1129,7 +1129,7 @@ pap-001127	atoombom								draft		AB2018	5
 pap-001128	atraca								draft		AB2018	5	
 pap-001129	atracado								draft		AB2018	5	
 pap-001130	atracando								draft		AB2018	5	
-pap-001131	atraccion								draft		AB2018	5	
+pap-001131	atraccion				attraction	aantrekking; attractie	atracción	cristiansotogarciaxatech	draft		AB2018	5	Machine draft, confirmed by the contributor.
 pap-001132	atraco								draft		AB2018	6	
 pap-001133	atractivo				attractive; appealing	aantrekkelijk	atractivo	machine	draft		AB2018	6	
 pap-001134	atrae				to attract	aantrekken	atraer	machine	draft		AB2018	6	
@@ -1144,7 +1144,7 @@ pap-001142	atraso								draft		AB2018	6
 pap-001143	atravesa								draft		AB2018	6	
 pap-001144	atrayendo								draft		AB2018	6	
 pap-001145	atribui				to attribute	toeschrijven	atribuir	machine	draft		AB2018	6	
-pap-001146	atributivo								draft		AB2018	6	
+pap-001146	atributivo				attributive	attributief	atributivo	cristiansotogarciaxatech	draft		AB2018	6	Machine draft, confirmed by the contributor.
 pap-001147	atributo								draft		AB2018	6	
 pap-001148	atribuyendo								draft		AB2018	6	
 pap-001149	atrobe	trobe			again	weer; opnieuw	otra vez; de nuevo	machine	draft		AB2018	6	
@@ -1162,7 +1162,7 @@ pap-001160	aumentando								draft		AB2018	6
 pap-001161	aumentativo								draft		AB2018	6	
 pap-001162	aumento				increase; raise	verhoging; stijging	aumento	machine	draft		AB2018	6	
 pap-001163	aunke				although	hoewel	aunque	machine	draft		AB2018	6	
-pap-001164	aura								draft		AB2018	6	
+pap-001164	aura				aura	aura	aura	cristiansotogarciaxatech	draft		AB2018	6	Machine draft, confirmed by the contributor.
 pap-001165	aurora								draft		AB2018	6	
 pap-001166	ausencia				absence	afwezigheid	ausencia	machine	draft		AB2018	6	
 pap-001167	ausente				absent	afwezig	ausente	machine	draft		AB2018	6	
@@ -1248,13 +1248,13 @@ pap-001246	awo	awor			now	nu	ahora	machine	draft		AB2018	6
 pap-001247	awor	awo			now	nu	ahora	machine	draft		AB2018	6	
 pap-001248	aworaki				right now; immediately	nu meteen; direct	ahora mismo; enseguida	machine	draft		AB2018	6	
 pap-001249	aworey				then; at that moment	toen; op dat moment	entonces; en ese momento	machine	draft		AB2018	6	Machine translation marked uncertain; please check first.
-pap-001250	aworo	oro			later; in a while	straks; zo meteen	luego; más tarde	machine	draft		AB2018	6	Machine translation marked uncertain; please check first.
+pap-001250	aworo	oro			later; in a while	straks; zo meteen	luego; más tarde	cristiansotogarciaxatech	draft		AB2018	6	Machine draft, confirmed by the contributor.
 pap-001251	axioma								draft		AB2018	6	
 pap-001252	ay				ouch; oh	au; ach	ay	machine	draft		AB2018	6	
 pap-001253	aya				there; over there	daar; ginds	allá; allí	machine	draft		AB2018	6	
 pap-001254	ayabanda								draft		AB2018	6	
-pap-001255	ayabao	ayabou							draft		AB2018	6	printed as ayabao/ayabou
-pap-001256	ayabou	ayabao							draft		AB2018	6	printed as ayabou/ayabao
+pap-001255	ayabao	ayabou			over there below	daar beneden	allá abajo	cristiansotogarciaxatech	draft		AB2018	6	printed as ayabao/ayabou. Machine draft, confirmed by the contributor.
+pap-001256	ayabou	ayabao			over there below	daar beneden	allá abajo	cristiansotogarciaxatech	draft		AB2018	6	printed as ayabou/ayabao. Machine draft, confirmed by the contributor.
 pap-001257	ayaca								draft		AB2018	6	
 pap-001258	ayacerca								draft		AB2018	6	
 pap-001259	ayaden								draft		AB2018	6	
@@ -1269,7 +1269,7 @@ pap-001267	azahar								draft		AB2018	6
 pap-001268	azeta	zeta			oil	olie	aceite	machine	draft		AB2018	6	
 pap-001269	azetamento	zetamento							draft		AB2018	6	
 pap-001270	azetando	zetando							draft		AB2018	6	
-pap-001271	Azteca								draft		AB2018	6	
+pap-001271	Azteca				Aztec	Azteek; Azteeks	azteca	cristiansotogarciaxatech	draft		AB2018	6	Machine draft, confirmed by the contributor.
 pap-001272	azufro								draft		AB2018	6	
 pap-001273	azuleho								draft		AB2018	6	
 pap-001274	aña				year	jaar	año	machine	draft		AB2018	4	

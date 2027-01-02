@@ -1,6 +1,6 @@
 id	lemma	alt	pos	tag	en	nl	es	translated_by	status	reviewed_by	source	page	notes
-pap-010523	o								draft		AB2018	47	
-pap-010524	o.k.	okay; oke							draft		AB2018	47	
+pap-010523	o				or	of	o	cristiansotogarciaxatech	draft		AB2018	47	Machine draft, confirmed by the contributor.
+pap-010524	o.k.	okay; oke			OK; all right	oké	de acuerdo; vale	cristiansotogarciaxatech	draft		AB2018	47	Machine draft, confirmed by the contributor.
 pap-010525	oasis								draft		AB2018	47	
 pap-010526	obedece								draft		AB2018	47	
 pap-010527	obedecido								draft		AB2018	47	
@@ -55,7 +55,7 @@ pap-010575	ocasional								draft		AB2018	47
 pap-010576	ocasionalmente								draft		AB2018	47	
 pap-010577	ocasionando								draft		AB2018	47	
 pap-010578	occidental								draft		AB2018	47	
-pap-010579	occidente								draft		AB2018	47	
+pap-010579	occidente				west	westen	occidente	cristiansotogarciaxatech	draft		AB2018	47	Machine draft, confirmed by the contributor.
 pap-010580	ocean								draft		AB2018	47	
 pap-010581	oceanico								draft		AB2018	47	
 pap-010582	oceanografia								draft		AB2018	47	
@@ -124,7 +124,7 @@ pap-010644	ohala				hopefully; I hope; if only	hopelijk	ojalá	machine	draft		AB
 pap-010645	ohm								draft		AB2018	47	
 pap-010646	ohochi								draft		AB2018	47	
 pap-010647	oido				ear; hearing	oor; gehoor	oído	machine	draft		AB2018	47	
-pap-010648	okay	o.k.; oke							draft		AB2018	47	
+pap-010648	okay	o.k.; oke			OK; all right	oké	de acuerdo; vale	cristiansotogarciaxatech	draft		AB2018	47	Machine draft, confirmed by the contributor.
 pap-010649	oke	o.k.; okay			OK; all right	oké; goed	de acuerdo; está bien; vale	machine	draft		AB2018	47	
 pap-010650	okfes								draft		AB2018	47	
 pap-010651	ola				wave	golf	ola	machine	draft		AB2018	47	
@@ -139,7 +139,7 @@ pap-010659	oligarkia								draft		AB2018	47
 pap-010660	oligarkico								draft		AB2018	47	
 pap-010661	olimpiada								draft		AB2018	47	
 pap-010662	olimpico								draft		AB2018	47	
-pap-010663	oloshi	holoshi							draft		AB2018	47	
+pap-010663	oloshi	holoshi			watch; clock	horloge; klok	reloj	cristiansotogarciaxatech	draft		AB2018	47	Machine draft, confirmed by the contributor.
 pap-010664	olvido								draft		AB2018	47	
 pap-010665	oma				grandma	oma	abuela	machine	draft		AB2018	47	Machine translation marked uncertain; please check first.
 pap-010666	omelet								draft		AB2018	47	
@@ -211,9 +211,9 @@ pap-010731	optimista								draft		AB2018	48
 pap-010732	opuesto				opposite	tegengesteld; tegenovergesteld	opuesto	machine	draft		AB2018	48	
 pap-010733	ora				when; time; hour	wanneer; tijd; uur	cuando; hora; momento	machine	draft		AB2018	48	
 pap-010734	oracion								draft		AB2018	48	
-pap-010735	orado	orador							draft		AB2018	48	
+pap-010735	orado	orador			speaker; orator	spreker; redenaar	orador	cristiansotogarciaxatech	draft		AB2018	48	Machine draft, confirmed by the contributor.
 pap-010736	orado			na ora -					draft		AB2018	48	
-pap-010737	orador	orado							draft		AB2018	48	
+pap-010737	orador	orado			speaker; orator	spreker; redenaar	orador	cristiansotogarciaxatech	draft		AB2018	48	Machine draft, confirmed by the contributor.
 pap-010738	oral				oral; spoken	mondeling; oraal	oral	machine	draft		AB2018	48	
 pap-010739	oralmente								draft		AB2018	48	
 pap-010740	orando								draft		AB2018	48	
@@ -255,7 +255,7 @@ pap-010775	oriental								draft		AB2018	48
 pap-010776	orientalismo								draft		AB2018	48	
 pap-010777	orientalista								draft		AB2018	48	
 pap-010778	orientando								draft		AB2018	48	
-pap-010779	oriente								draft		AB2018	48	
+pap-010779	oriente				east	oosten	oriente	cristiansotogarciaxatech	draft		AB2018	48	Machine draft, confirmed by the contributor.
 pap-010780	origen				origin	oorsprong; afkomst	origen	machine	draft		AB2018	48	
 pap-010781	origina								draft		AB2018	48	
 pap-010782	original				original	origineel; oorspronkelijk	original	machine	draft		AB2018	48	
@@ -271,10 +271,10 @@ pap-010791	orkidia								draft		AB2018	48
 pap-010792	ornitologia								draft		AB2018	48	
 pap-010793	ornitologico								draft		AB2018	48	
 pap-010794	ornitologo								draft		AB2018	48	
-pap-010795	oro	aworo	adv.	adv.					draft		AB2018	48	
+pap-010795	oro	aworo	adv.	adv.	later; in a while	straks; zo meteen	luego; más tarde	cristiansotogarciaxatech	draft		AB2018	48	Later, like aworo; confirmed by the contributor.
 pap-010796	oro		s.	s.	gold	goud	oro	machine	draft		AB2018	48	
 pap-010797	oromani			congla					draft		AB2018	48	
-pap-010798	ortodox								draft		AB2018	48	
+pap-010798	ortodox				orthodox	orthodox	ortodoxo	cristiansotogarciaxatech	draft		AB2018	48	Machine draft, confirmed by the contributor.
 pap-010799	ortografia				spelling; orthography	spelling; orthografie	ortografía	machine	draft		AB2018	48	
 pap-010800	ortografico				orthographic; spelling	orthografisch	ortográfico	machine	draft		AB2018	48	
 pap-010801	ortopedagogia								draft		AB2018	48	

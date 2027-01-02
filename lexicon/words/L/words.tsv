@@ -2,7 +2,7 @@ id	lemma	alt	pos	tag	en	nl	es	translated_by	status	reviewed_by	source	page	notes
 pap-008831	L.S.								draft		AB2018	41	
 pap-008832	la			expr., mus.	la (musical note A)	la (muzieknoot a)	la (nota musical)	machine	draft		AB2018	39	Machine translation marked uncertain; please check first.
 pap-008833	La Birgen								draft		AB2018	39	
-pap-008834	La Reina								draft		AB2018	39	
+pap-008834	La Reina				the Queen	de Koningin	la Reina	cristiansotogarciaxatech	draft		AB2018	39	Machine draft, confirmed by the contributor.
 pap-008835	laars								draft		AB2018	39	
 pap-008836	laat				late	laat	tarde	machine	draft		AB2018	39	
 pap-008837	laba				to wash	wassen	lavar	machine	draft		AB2018	39	
@@ -86,7 +86,7 @@ pap-008914	lapi				rag; cloth	lap; doek	trapo	machine	draft		AB2018	40
 pap-008915	lapilapi								draft		AB2018	40	
 pap-008916	lapimento								draft		AB2018	40	
 pap-008917	laraha								draft		AB2018	40	
-pap-008918	larga								draft		AB2018	40	
+pap-008918	larga				to let go; to release	loslaten; laten gaan	soltar	cristiansotogarciaxatech	draft		AB2018	40	Machine draft, confirmed by the contributor.
 pap-008919	largamento								draft		AB2018	40	
 pap-008920	largando								draft		AB2018	40	
 pap-008921	largo				long	lang	largo	machine	draft		AB2018	40	
@@ -126,7 +126,7 @@ pap-008954	lawaai								draft		AB2018	40
 pap-008955	lawina								draft		AB2018	40	
 pap-008956	laxante								draft		AB2018	40	
 pap-008957	layout		s.	s.	layout	lay-out; opmaak	maquetación; diseño	machine	draft		AB2018	40	
-pap-008958	leak	lik							draft		AB2018	40	printed as leak/lik
+pap-008958	leak	lik			to leak; leak	lekken; lek	gotear; fuga	cristiansotogarciaxatech	draft		AB2018	40	printed as leak/lik. Machine draft, confirmed by the contributor.
 pap-008959	leakmento	likmento							draft		AB2018	40	printed as leakmento/likmento
 pap-008960	leal								draft		AB2018	40	
 pap-008961	lealtad								draft		AB2018	40	
@@ -162,11 +162,11 @@ pap-008990	legitimando								draft		AB2018	40
 pap-008991	legitimidad								draft		AB2018	40	
 pap-008992	legitimo								draft		AB2018	40	
 pap-008993	legomay	leumay							draft		AB2018	40	
-pap-008994	legria	alegria							draft		AB2018	40	
+pap-008994	legria	alegria			joy; happiness	vreugde; blijdschap	alegría	cristiansotogarciaxatech	draft		AB2018	40	Machine draft, confirmed by the contributor.
 pap-008995	lehania								draft		AB2018	40	
 pap-008996	lehano								draft		AB2018	40	
-pap-008997	lei			s.; borchi					draft		AB2018	40	
-pap-008998	lei		v.	v.					draft		AB2018	40	
+pap-008997	lei			s.; borchi	slate	lei	pizarra	cristiansotogarciaxatech	draft		AB2018	40	Machine draft, confirmed by the contributor.
+pap-008998	lei		v.	v.	to guide; to lead	leiden	guiar	cristiansotogarciaxatech	draft		AB2018	40	Machine draft, confirmed by the contributor.
 pap-008999	leidster								draft		AB2018	40	
 pap-009000	leifi								draft		AB2018	40	
 pap-009001	leimento								draft		AB2018	40	
@@ -285,7 +285,7 @@ pap-009113	lihe				fast; quickly	snel; vlug	rápido; rápidamente	machine	draft	
 pap-009114	liheresa								draft		AB2018	41	
 pap-009115	lijm								draft		AB2018	41	
 pap-009116	lijmmento								draft		AB2018	41	
-pap-009117	lik	leak							draft		AB2018	41	printed as lik/leak
+pap-009117	lik	leak			to leak; leak	lekken; lek	gotear; fuga	cristiansotogarciaxatech	draft		AB2018	41	printed as lik/leak. Machine draft, confirmed by the contributor.
 pap-009118	likeur								draft		AB2018	41	
 pap-009119	likida								draft		AB2018	41	
 pap-009120	likidacion								draft		AB2018	41	
@@ -341,7 +341,7 @@ pap-009169	literato								draft		AB2018	41
 pap-009170	literatura				literature	literatuur	literatura	machine	draft		AB2018	41	
 pap-009171	litograf								draft		AB2018	41	
 pap-009172	litografia								draft		AB2018	41	
-pap-009173	litro	liter							draft		AB2018	41	
+pap-009173	litro	liter			liter	liter	litro	cristiansotogarciaxatech	draft		AB2018	41	Machine draft, confirmed by the contributor.
 pap-009174	little league								draft		AB2018	41	
 pap-009175	liturgia								draft		AB2018	41	
 pap-009176	liturgico								draft		AB2018	41	
