@@ -28,3 +28,51 @@ tst-000026	E buki-nan ta caro.	E bukinan ta caro.	RULE_ORT_055	dev	AB2018	28	cri
 tst-000027	E muchanannan ta aki.	E muchanan ta aki.	RULE_MOR_NOUN_PLURAL_009	dev	MOR2010	28	cristiansotogarciaxatech	issue-43	draft		
 tst-000028	E dos buki ta aki.	E dos bukinan ta aki.		dev	STI2008	5	cristiansotogarciaxatech	issue-43	disputed		Waits for a ruling: Stilistica uses -nan after e and a numeral, but the ruling so far only allows it.
 tst-000029	Hopi hendenan ta aki.	Hopi hende ta aki.	RULE_MOR_NOUN_PLURAL_008	dev	MOR2010	10	cristiansotogarciaxatech	issue-43	draft		
+tst-000030	Mi wela a mester cumpra pan.	Mi wela mester a cumpra pan.	RULE_MOR_MODAL_A_001	test	MOR2010	40	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000031	E chauffeur a kier subi e auto.	E chauffeur kier a subi e auto.	RULE_MOR_MODAL_A_001	test	MOR2010	40	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000032	Nos ta por cuminsa awor.	Nos por cuminsa awor.	RULE_GRA_MODAL_TA_001	test	MOR2010	39	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000033	Su prima ta tin dos cacho.	Su prima tin dos cacho.		test	MOR2010	39	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule fires: ta before tin is only checked after some subjects.
+tst-000034	Mi ta conoce e dokter nobo.	Mi conoce e dokter nobo.	RULE_GRA_MODAL_TA_001	test	MOR2010	39	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000035	Nan a pinta cuater portanan.	Nan a pinta cuater porta.	RULE_STY_PLUR_001	test	MOR2010	10	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000036	E tienda tin hopi sapatonan.	E tienda tin hopi sapato.	RULE_MOR_NOUN_PLURAL_008	test	MOR2010	10	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000037	E mesa-nan ta den cura.	E mesanan ta den cura.	RULE_ORT_055	test	AB2018	28	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000038	Nos a pasa dilanti di e bunitanan cas.	Nos a pasa dilanti di e bunita casnan.		test	MOR2010	12	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule: needs to know which word is the adjective.
+tst-000039	E galiña a wordo come pa e cacho.	E galiña a wordo comi pa e cacho.	RULE_MOR_PART_003	test	MOR2010	49	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000040	E bala a wordo dal duro.	E bala a wordo gedal duro.		test	MOR2010	49	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule fires on dal after wordo.
+tst-000041	Nan ta contribuiendo hopi.	Nan ta contribuyendo hopi.	RULE_MOR_GERUND_003	test	MOR2010	48	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000042	E bentana a wordo kibra door e mucha.	E bentana a wordo kibra door di e mucha.	RULE_MOR_PASSIVE_001	test	MOR2010	51	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000043	Bay nos come!	Ban nos come!		test	MOR2010	45	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule: a checker cannot tell a command from a statement.
+tst-000044	El no tabata na scol.	E no tabata na scol.	RULE_MOR_PRON_003	test	MOR2010	54	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000045	E a lubida su yabi.	El a lubida su yabi.	RULE_MOR_PRON_004	test	MOR2010	54	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000046	Nos a papia di e.	Nos a papia di dje.	RULE_MOR_PRON_005	test	MOR2010	54	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000047	Mi ruman ta balia cu e.	Mi ruman ta balia cu ne.	RULE_PRE_CU_NE_001	test	PRE2016	6	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000048	E bolo aki ta pa e.	E bolo aki ta p'e.	RULE_ORT_031	test	AB2018	33	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000049	Mi a cumpr' e ayera.	Mi a cumpr'e ayera.	RULE_ORT_029; RULE_ORT_034	test	AB2018	33	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000050	E auto a dal'e.	E auto a dal e.	RULE_ORT_038	test	AB2018	35	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000051	Mama a bisti e trempan.	Mama a bistie trempan.		test	AB2018	35	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule: the page joins e to a verb in i only when the i sounds as [j], which a checker cannot hear.
+tst-000052	Nos a no lanta trempan.	Nos no a lanta trempan.	RULE_SYN_NEG_008	test	SIN2015	92	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000053	Mi a bisa nada.	Mi no a bisa nada.	RULE_SYN_NEG_005	test	SIN2015	97	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000054	E ta bin nunca.	E no ta bin nunca.	RULE_SYN_NEG_005	test	SIN2015	97	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000055	E ta posibel cu e bus ta laat.	Ta posibel cu e bus ta laat.	RULE_SYN_IMPERS_001	test	SIN2015	10	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000056	Unda ta nan biba?	Unda nan ta biba?	RULE_SYN_Q_008	test	SIN2015	101	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000057	Pakico a bo cera e porta?	Pakico bo a cera e porta?		test	SIN2015	101	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule: the question rule looks at ta, not at a.
+tst-000058	E cacho ta bou e mesa.	E cacho ta bou di e mesa.		test	PRE2016	1	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule fires on bou without di.
+tst-000059	Nan a sinta dilanti e porta.	Nan a sinta dilanti di e porta.	RULE_PRE_DI_COMPOUND_001	test	PRE2016	1	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000060	E cliente ta satisfecho na su auto.	E cliente ta satisfecho cu su auto.		test	SIN2015	53	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule: satisfecho is checked with di, not with na.
+tst-000061	E prijs ta depende cu e peso.	E prijs ta depende di e peso.		test	SIN2015	53	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule: depende is checked with riba, not with cu.
+tst-000062	A pesar e yobida nos a sali.	A pesar di e yobida nos a sali.	RULE_PRE_PESAR_001	test	AB2018	36	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000063	E tienda ta habri te cu 6 or.	E tienda ta habri te 6 or.	RULE_PRE_TE_CU_001	test	MOR2010	82	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000064	Entre 8 or pa 10 or mi ta na misa.	Entre 8 or y 10 or mi ta na misa.	RULE_PRE_ENTRE_001	test	PRE2016	12-14	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000065	Un studiante a haci un estudio riba diabetes.	Un studiante a haci un estudio di diabetes.		test	PRE2016	11	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule fires on estudio riba without an article after it.
+tst-000066	E comision a presenta nan rapport.	E comision a presenta su rapport.		test	STI2008	4	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule: nan can refer to other people.
+tst-000067	E fiesta ta djasabra.	E fiesta ta diasabra.	RULE_ORT_056	test	AB2018	32	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000068	Nos ta cuminsa na Februari.	Nos ta cuminsa na februari.	RULE_ORT_027	test	AB2018	32	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000069	Mi tanta ta biba na hulanda.	Mi tanta ta biba na Hulanda.		test	AB2018	31	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule: a capital on a place name needs the list of names.
+tst-000070	E ta siña ingles na scol.	E ta siña Ingles na scol.		test	AB2018	31	cristiansotogarciaxatech	contrib-2027-01-02	draft		No rule: a capital on a language name needs the list of names.
+tst-000071	Nos ta come bolo cu pasco.	Nos ta come bolo cu Pasco.	RULE_ORT_023	test	AB2018	31	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000072	Mi tin trinta y cinco aña.	Mi tin trinticinco aña.	RULE_ORT_043	test	AB2018	38	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000073	Nan a mal trata e cacho.	Nan a maltrata e cacho.	RULE_ORT_044	test	AB2018	38-39	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000074	Bondia, con ta bay?	Bon dia, con ta bay?	RULE_ORT_046	test	AB2018	39	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000075	E hotel ey tin malfama.	E hotel ey tin mal fama.	RULE_ORT_045	test	AB2018	39	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000076	E ta cana poco poco.	E ta cana pocopoco.	RULE_ORT_048	test	AB2018	39	cristiansotogarciaxatech	contrib-2027-01-02	draft		
+tst-000077	Nos a ricibi e información.	Nos a ricibi e informacion.	RULE_ORT_ACCENT_001	test	ORT2009	1	cristiansotogarciaxatech	contrib-2027-01-02	draft		
