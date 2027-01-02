@@ -1,10 +1,10 @@
 id	lemma	alt	pos	tag	en	nl	es	translated_by	status	reviewed_by	source	page	notes
-pap-010831	p.e.			por ehempel					draft		AB2018	50	
+pap-010831	p.e.			por ehempel	e.g.; for example	bijv.; bijvoorbeeld	p. ej.; por ejemplo	cristiansotogarciaxatech	draft		AB2018	50	Machine draft, confirmed by the contributor.
 pap-010832	pa				for; to; in order to	voor; om te; door	para; por	machine	draft		AB2018	48	
 pap-010833	paardenstaart								draft		AB2018	48	
-pap-010834	pabao	pabou							draft		AB2018	48	printed as pabao/pabou
+pap-010834	pabao	pabou			west; to the west	west; ten westen	oeste; al oeste	cristiansotogarciaxatech	draft		AB2018	48	printed as pabao/pabou. Machine draft, confirmed by the contributor.
 pap-010835	pabien								draft		AB2018	48	
-pap-010836	pabou	pabao			below; down; downstairs	beneden; onder; omlaag	abajo; debajo	machine	draft		AB2018	48	printed as pabou/pabao
+pap-010836	pabou	pabao			west; to the west	west; ten westen	oeste; al oeste	cristiansotogarciaxatech	draft		AB2018	48	printed as pabou/pabao. Machine translation (below; down) corrected by the contributor: it is a direction, as in "banda pabou di e caminda".
 pap-010837	pacemaker								draft		AB2018	48	
 pap-010838	pachanga								draft		AB2018	48	
 pap-010839	pachangando								draft		AB2018	48	
@@ -83,8 +83,8 @@ pap-010911	palet								draft		AB2018	49
 pap-010912	palma								draft		AB2018	49	
 pap-010913	palmita								draft		AB2018	49	
 pap-010914	palo				tree; pole; stick	boom; paal; stok	árbol; poste; palo	machine	draft		AB2018	49	
-pap-010915	palofrio	palofriu							draft		AB2018	49	
-pap-010916	palofriu	palofrio							draft		AB2018	49	
+pap-010915	palofrio	palofriu			popsicle; ice lolly	ijslolly; waterijsje	paleta; polo	cristiansotogarciaxatech	draft		AB2018	49	Machine draft, confirmed by the contributor.
+pap-010916	palofriu	palofrio			popsicle; ice lolly	ijslolly; waterijsje	paleta; polo	cristiansotogarciaxatech	draft		AB2018	49	Machine draft, confirmed by the contributor.
 pap-010917	paloma	palomba			dove; pigeon	duif	paloma	machine	draft		AB2018	49	
 pap-010918	palomba	paloma			pigeon; dove	duif	paloma	machine	draft		AB2018	49	
 pap-010919	pamfleta								draft		AB2018	49	
@@ -107,7 +107,7 @@ pap-010935	panicrak								draft		AB2018	49
 pap-010936	panlefi								draft		AB2018	49	
 pap-010937	pannenlap								draft		AB2018	49	
 pap-010938	panorama								draft		AB2018	49	
-pap-010939	panort								draft		AB2018	49	
+pap-010939	panort				north; to the north	noord; ten noorden	norte; al norte	cristiansotogarciaxatech	draft		AB2018	49	Machine draft, confirmed by the contributor.
 pap-010940	pantaya								draft		AB2018	49	
 pap-010941	pantomina								draft		AB2018	49	
 pap-010942	panty								draft		AB2018	49	
@@ -177,7 +177,7 @@ pap-011005	parcela								draft		AB2018	49
 pap-011006	parchita								draft		AB2018	49	
 pap-011007	parcial								draft		AB2018	49	
 pap-011008	parcialmente								draft		AB2018	49	
-pap-011009	parecido								draft		AB2018	49	
+pap-011009	parecido				similar; alike	gelijkend; vergelijkbaar	parecido; similar	cristiansotogarciaxatech	draft		AB2018	49	Machine draft, confirmed by the contributor.
 pap-011010	pareha				couple; partner; pair	paar; partner; stel	pareja	machine	draft		AB2018	49	
 pap-011011	parentesis				parenthesis; bracket	haakje	paréntesis	machine	draft		AB2018	49	
 pap-011012	pareu								draft		AB2018	49	
@@ -186,7 +186,7 @@ pap-011014	pargati	pargata							draft		AB2018	49
 pap-011015	pargo								draft		AB2018	49	
 pap-011016	parha				bird	vogel	pájaro; ave	machine	draft		AB2018	49	
 pap-011017	pari				to give birth; to bear	baren; werpen	parir; dar a luz	machine	draft		AB2018	49	
-pap-011018	pariba				up; upward; above	omhoog; naar boven; boven	arriba; hacia arriba	machine	draft		AB2018	49	
+pap-011018	pariba				east; to the east	oost; ten oosten	este; al este	cristiansotogarciaxatech	draft		AB2018	49	Machine translation (up; above) corrected by the contributor: it is a direction.
 pap-011019	pariendo								draft		AB2018	49	
 pap-011020	pariente								draft		AB2018	49	
 pap-011021	park	parke			park	park	parque	machine	draft		AB2018	49	
@@ -254,13 +254,13 @@ pap-011082	pasma								draft		AB2018	49
 pap-011083	paso				step; because	stap; omdat	paso; porque	machine	draft		AB2018	49	Machine translation marked uncertain; please check first.
 pap-011084	pasobra				because	omdat	porque	machine	draft		AB2018	49	
 pap-011085	paspoort								draft		AB2018	49	
-pap-011086	passer								draft		AB2018	49	
+pap-011086	passer				compass	passer	compás	cristiansotogarciaxatech	draft		AB2018	49	Machine draft, confirmed by the contributor.
 pap-011087	pasta								draft		AB2018	49	
 pap-011088	pastechi				fried pastry; turnover	pasteitje	empanada; pastelito	machine	draft		AB2018	49	
 pap-011089	pasteurisa								draft		AB2018	49	
 pap-011090	pasteurisando								draft		AB2018	49	
 pap-011091	pasto	pastoor			priest; pastor	pastoor; priester	sacerdote; cura; párroco	machine	draft		AB2018	49	
-pap-011092	pastoor	pasto							draft		AB2018	49	
+pap-011092	pastoor	pasto			priest; pastor	pastoor; priester	sacerdote; cura; párroco	cristiansotogarciaxatech	draft		AB2018	49	Machine draft, confirmed by the contributor.
 pap-011093	pastorie								draft		AB2018	49	
 pap-011094	pata								draft		AB2018	49	
 pap-011095	pata pata								draft		AB2018	49	
@@ -275,7 +275,7 @@ pap-011103	paternalmente								draft		AB2018	49
 pap-011104	patholoog	patologo							draft		AB2018	49	
 pap-011105	patholoog-anatoom								draft		AB2018	49	
 pap-011106	patia				watermelon	watermeloen	sandía	machine	draft		AB2018	49	
-pap-011107	paticabra								draft		AB2018	49	
+pap-011107	paticabra				crowbar	koevoet	pata de cabra	cristiansotogarciaxatech	draft		AB2018	49	Machine draft, confirmed by the contributor.
 pap-011108	patio								draft		AB2018	49	
 pap-011109	patna								draft		AB2018	49	
 pap-011110	pato				duck	eend	pato	machine	draft		AB2018	49	
@@ -309,7 +309,7 @@ pap-011137	payasada								draft		AB2018	50
 pap-011138	payaso				clown	clown	payaso	machine	draft		AB2018	50	
 pap-011139	payet								draft		AB2018	50	
 pap-011140	paz				peace	vrede	paz	machine	draft		AB2018	50	
-pap-011141	pazuid	paseit							draft		AB2018	50	
+pap-011141	pazuid	paseit			south; to the south	zuid; ten zuiden	sur; al sur	cristiansotogarciaxatech	draft		AB2018	50	Machine draft, confirmed by the contributor.
 pap-011142	paña				clothes; cloth; laundry	kleren; doek; was	ropa; tela; paño	machine	draft		AB2018	49	
 pap-011143	PC								draft		AB2018	50	
 pap-011144	pe		v.	v.					draft		AB2018	50	
@@ -343,7 +343,7 @@ pap-011171	pega				to stick; to glue; to attach	plakken; vastmaken	pegar	machine
 pap-011172	pegamento								draft		AB2018	50	
 pap-011173	pegando								draft		AB2018	50	
 pap-011174	pegapega								draft		AB2018	50	
-pap-011175	pegasaya								draft		AB2018	50	
+pap-011175	pegasaya				burr; clingy person	klit; plakker	cadillo; persona pegajosa	cristiansotogarciaxatech	draft		AB2018	50	Machine draft, confirmed by the contributor.
 pap-011176	peik	peiker							draft		AB2018	50	
 pap-011177	peiker	peik							draft		AB2018	50	
 pap-011178	peilo								draft		AB2018	50	
@@ -404,7 +404,7 @@ pap-011232	pension			luga	guesthouse; boarding house	pension; logement	pensión;
 pap-011233	pensionado				retiree; pensioner	gepensioneerde	jubilado; pensionado	machine	draft		AB2018	50	
 pap-011234	pentagono								draft		AB2018	50	
 pap-011235	Pentecoste								draft		AB2018	50	
-pap-011236	penultimo								draft		AB2018	50	
+pap-011236	penultimo				penultimate; second to last	voorlaatste	penúltimo	cristiansotogarciaxatech	draft		AB2018	50	Machine draft, confirmed by the contributor.
 pap-011237	peon								draft		AB2018	50	
 pap-011238	pep								draft		AB2018	50	
 pap-011239	pepchi			pisca					draft		AB2018	50	
@@ -562,7 +562,7 @@ pap-011390	pidido								draft		AB2018	51
 pap-011391	pidiendo				asking; requesting	vragend; verzoekend	pidiendo	machine	draft		AB2018	51	
 pap-011392	pidimento								draft		AB2018	51	
 pap-011393	pidjama								draft		AB2018	51	
-pap-011394	pieda	piedra							draft		AB2018	51	
+pap-011394	pieda	piedra			stone; rock	steen; rots	piedra	cristiansotogarciaxatech	draft		AB2018	51	Machine draft, confirmed by the contributor.
 pap-011395	piedad								draft		AB2018	51	
 pap-011396	piedra	pieda			stone; rock	steen	piedra	machine	draft		AB2018	51	
 pap-011397	piep								draft		AB2018	51	
@@ -639,7 +639,7 @@ pap-011467	pisamento								draft		AB2018	51
 pap-011468	pisando								draft		AB2018	51	
 pap-011469	pisca				fish	vis	pescado; pez	machine	draft		AB2018	51	
 pap-011470	piscado				fisherman	visser	pescador	machine	draft		AB2018	51	
-pap-011471	piscamento								draft		AB2018	51	
+pap-011471	piscamento				fishing	visserij; vissen	pesca	cristiansotogarciaxatech	draft		AB2018	51	Machine draft, confirmed by the contributor.
 pap-011472	piscando								draft		AB2018	51	
 pap-011473	piscasem								draft		AB2018	51	
 pap-011474	piscina				swimming pool	zwembad	piscina	machine	draft		AB2018	51	
@@ -669,7 +669,7 @@ pap-011497	pitramento	pitamento							draft		AB2018	51
 pap-011498	pitrando	pitando							draft		AB2018	51	
 pap-011499	pitro	pito							draft		AB2018	51	
 pap-011500	pitufo								draft		AB2018	51	
-pap-011501	pizza								draft		AB2018	51	
+pap-011501	pizza				pizza	pizza	pizza	cristiansotogarciaxatech	draft		AB2018	51	Machine draft, confirmed by the contributor.
 pap-011502	pizzeria								draft		AB2018	51	
 pap-011503	piñata								draft		AB2018	51	
 pap-011504	placa				money	geld	dinero	machine	draft		AB2018	51	
@@ -796,7 +796,7 @@ pap-011624	pochopocho	pechepeche							draft		AB2018	52
 pap-011625	poco				little; few	weinig	poco	machine	draft		AB2018	52	
 pap-011626	pocopoco				slowly; little by little	langzaam; beetje bij beetje	despacio; poco a poco	machine	draft		AB2018	52	
 pap-011627	poder				power; might	macht; kracht	poder	machine	draft		AB2018	52	
-pap-011628	podera								draft		AB2018	52	
+pap-011628	podera				to take possession of; to seize	zich meester maken van	apoderarse	cristiansotogarciaxatech	draft		AB2018	52	Machine draft, confirmed by the contributor.
 pap-011629	poderando								draft		AB2018	52	
 pap-011630	poderoso								draft		AB2018	52	
 pap-011631	podise				maybe; perhaps	misschien; wellicht	quizás; tal vez	machine	draft		AB2018	52	
@@ -887,7 +887,7 @@ pap-011715	poray								draft		AB2018	52
 pap-011716	porcelana	porselein							draft		AB2018	52	
 pap-011717	porcentahe				percentage	percentage	porcentaje	machine	draft		AB2018	52	
 pap-011718	porch								draft		AB2018	52	
-pap-011719	porciento	porshento							draft		AB2018	52	
+pap-011719	porciento	porshento			percent	procent	por ciento	cristiansotogarciaxatech	draft		AB2018	52	Machine draft, confirmed by the contributor.
 pap-011720	porcion								draft		AB2018	52	
 pap-011721	porco								draft		AB2018	52	
 pap-011722	pordon								draft		AB2018	52	
@@ -904,7 +904,7 @@ pap-011732	pornografia								draft		AB2018	52
 pap-011733	pornografico								draft		AB2018	52	
 pap-011734	poroso								draft		AB2018	52	
 pap-011735	porselein	porcelana							draft		AB2018	52	
-pap-011736	porshento	porciento							draft		AB2018	52	
+pap-011736	porshento	porciento			percent	procent	por ciento	cristiansotogarciaxatech	draft		AB2018	52	Machine draft, confirmed by the contributor.
 pap-011737	porta				door	deur	puerta	machine	draft		AB2018	52	
 pap-011738	portable								draft		AB2018	52	
 pap-011739	portada								draft		AB2018	52	
@@ -912,7 +912,7 @@ pap-011740	portatil								draft		AB2018	52
 pap-011741	portavion								draft		AB2018	52	
 pap-011742	portier								draft		AB2018	52	
 pap-011743	portofon								draft		AB2018	52	
-pap-011744	Portoriqueño								draft		AB2018	52	
+pap-011744	Portoriqueño				Puerto Rican	Puerto Ricaan; Puerto Ricaans	puertorriqueño	cristiansotogarciaxatech	draft		AB2018	52	Machine draft, confirmed by the contributor.
 pap-011745	Portugal								draft		AB2018	52	
 pap-011746	Portugues								draft		AB2018	52	
 pap-011747	porvenir								draft		AB2018	52	
@@ -1069,7 +1069,7 @@ pap-011897	preservacion								draft		AB2018	53
 pap-011898	preservando								draft		AB2018	53	
 pap-011899	preservativo								draft		AB2018	53	
 pap-011900	presidencia								draft		AB2018	53	
-pap-011901	president	presidente							draft		AB2018	53	
+pap-011901	president	presidente			president	president	presidente	cristiansotogarciaxatech	draft		AB2018	53	Machine draft, confirmed by the contributor.
 pap-011902	presidente	president			president	president; voorzitter	presidente	machine	draft		AB2018	53	
 pap-011903	presidi	presidia							draft		AB2018	53	
 pap-011904	presidia	presidi							draft		AB2018	53	
@@ -1126,7 +1126,7 @@ pap-011954	priminti				to promise	beloven	prometer	machine	draft		AB2018	53
 pap-011955	primintiendo								draft		AB2018	53	
 pap-011956	primintimento								draft		AB2018	53	
 pap-011957	primitivo								draft		AB2018	53	
-pap-011958	primo								draft		AB2018	53	
+pap-011958	primo				cousin	neef	primo	cristiansotogarciaxatech	draft		AB2018	53	Machine draft, confirmed by the contributor.
 pap-011959	primo ruman								draft		AB2018	53	
 pap-011960	primor								draft		AB2018	53	
 pap-011961	primordial				primary; fundamental; essential	fundamenteel; voornaamste	primordial; fundamental	machine	draft		AB2018	53	
@@ -1186,7 +1186,7 @@ pap-012014	procesa				to process; to prosecute	verwerken; vervolgen	procesar	mac
 pap-012015	procesado								draft		AB2018	53	
 pap-012016	procesamento								draft		AB2018	53	
 pap-012017	procesando								draft		AB2018	53	
-pap-012018	procesion								draft		AB2018	53	
+pap-012018	procesion				procession	processie; stoet	procesión	cristiansotogarciaxatech	draft		AB2018	53	Machine draft, confirmed by the contributor.
 pap-012019	proceso				process	proces	proceso	machine	draft		AB2018	53	
 pap-012020	proclama								draft		AB2018	53	
 pap-012021	proclamacion								draft		AB2018	53	
@@ -1201,7 +1201,7 @@ pap-012029	producto				product	product	producto	machine	draft		AB2018	53
 pap-012030	productor								draft		AB2018	53	
 pap-012031	proef								draft		AB2018	53	
 pap-012032	proefkonijn								draft		AB2018	53	
-pap-012033	proefschrift								draft		AB2018	53	
+pap-012033	proefschrift				dissertation; thesis	proefschrift	tesis doctoral	cristiansotogarciaxatech	draft		AB2018	53	Machine draft, confirmed by the contributor.
 pap-012034	proeftuin								draft		AB2018	53	
 pap-012035	proefwerk								draft		AB2018	53	
 pap-012036	profecia								draft		AB2018	53	
@@ -1247,7 +1247,7 @@ pap-012075	prohimo								draft		AB2018	54
 pap-012076	projector								draft		AB2018	54	
 pap-012077	proletariado								draft		AB2018	54	
 pap-012078	proletario								draft		AB2018	54	
-pap-012079	prologo								draft		AB2018	54	
+pap-012079	prologo				prologue; foreword	voorwoord; proloog	prólogo	cristiansotogarciaxatech	draft		AB2018	54	Machine draft, confirmed by the contributor.
 pap-012080	prolonga								draft		AB2018	54	
 pap-012081	prolongacion								draft		AB2018	54	
 pap-012082	prolongando								draft		AB2018	54	
@@ -1336,8 +1336,8 @@ pap-012164	prothese	protesis							draft		AB2018	54
 pap-012165	protocol								draft		AB2018	54	
 pap-012166	protocolar								draft		AB2018	54	
 pap-012167	provee								draft		AB2018	54	
-pap-012168	proveedo	proveedor							draft		AB2018	54	
-pap-012169	proveedor	proveedo							draft		AB2018	54	
+pap-012168	proveedo	proveedor			supplier	leverancier	proveedor	cristiansotogarciaxatech	draft		AB2018	54	Machine draft, confirmed by the contributor.
+pap-012169	proveedor	proveedo			supplier	leverancier	proveedor	cristiansotogarciaxatech	draft		AB2018	54	Machine draft, confirmed by the contributor.
 pap-012170	proverbio								draft		AB2018	54	
 pap-012171	proveyendo								draft		AB2018	54	
 pap-012172	providencia								draft		AB2018	54	

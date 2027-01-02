@@ -1,6 +1,6 @@
 id	lemma	alt	pos	tag	en	nl	es	translated_by	status	reviewed_by	source	page	notes
 pap-015641	vaas				vase	vaas	jarrón; florero	machine	draft		AB2018	69	
-pap-015642	vacacion	vakantie							draft		AB2018	69	
+pap-015642	vacacion	vakantie			vacation; holiday	vakantie	vacaciones	cristiansotogarciaxatech	draft		AB2018	69	Machine draft, confirmed by the contributor.
 pap-015643	vacacional								draft		AB2018	69	
 pap-015644	vacacionista								draft		AB2018	69	
 pap-015645	vacatura								draft		AB2018	69	
@@ -23,7 +23,7 @@ pap-015661	valioso								draft		AB2018	69
 pap-015662	valuta								draft		AB2018	69	
 pap-015663	valvo								draft		AB2018	69	
 pap-015664	vampiro								draft		AB2018	69	
-pap-015665	van								draft		AB2018	69	
+pap-015665	van				van	bestelbus	furgoneta	cristiansotogarciaxatech	draft		AB2018	69	Machine draft, confirmed by the contributor.
 pap-015666	vandalismo								draft		AB2018	69	
 pap-015667	vandalista								draft		AB2018	69	
 pap-015668	vangrail								draft		AB2018	69	
@@ -34,7 +34,7 @@ pap-015672	vapor								draft		AB2018	69
 pap-015673	vapora								draft		AB2018	69	
 pap-015674	vaporacion								draft		AB2018	69	
 pap-015675	vaporando								draft		AB2018	69	
-pap-015676	varia								draft		AB2018	69	
+pap-015676	varia				to vary; varied	variëren; gevarieerd	variar; variado	cristiansotogarciaxatech	draft		AB2018	69	Machine draft, confirmed by the contributor.
 pap-015677	variabel								draft		AB2018	69	
 pap-015678	variabilidad								draft		AB2018	69	
 pap-015679	variacion								draft		AB2018	69	
@@ -114,7 +114,7 @@ pap-015752	verdun								draft		AB2018	70
 pap-015753	veredicto								draft		AB2018	70	
 pap-015754	verf				to paint; paint	verven; verf	pintar; pintura	machine	draft		AB2018	70	
 pap-015755	verfdo								draft		AB2018	70	
-pap-015756	verfmento								draft		AB2018	70	
+pap-015756	verfmento				painting	verven; schilderwerk	pintura	cristiansotogarciaxatech	draft		AB2018	70	Machine draft, confirmed by the contributor.
 pap-015757	vergrootglas								draft		AB2018	70	
 pap-015758	verifica								draft		AB2018	70	
 pap-015759	verificabel								draft		AB2018	70	
@@ -233,7 +233,7 @@ pap-015871	vlecht								draft		AB2018	70
 pap-015872	vlechtmento								draft		AB2018	70	
 pap-015873	vliegveld								draft		AB2018	70	
 pap-015874	vloeipapier								draft		AB2018	70	
-pap-015875	vloer								draft		AB2018	70	
+pap-015875	vloer				floor	vloer	piso; suelo	cristiansotogarciaxatech	draft		AB2018	70	Machine draft, confirmed by the contributor.
 pap-015876	vlot				smooth; fluent	vlot	fluido; ágil	machine	draft		AB2018	70	Machine translation marked uncertain; please check first.
 pap-015877	vlum								draft		AB2018	70	
 pap-015878	vocabulario				vocabulary	woordenschat; vocabulaire	vocabulario	machine	draft		AB2018	70	
